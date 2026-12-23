@@ -17,6 +17,9 @@
    Before every preview `./film check <SCENE>`; afterwards `./film stills-check` and **one** contact sheet (`./film sheet`). Numbers first,
    pictures second (`co-director/docs/LOOP.md`). **Build and measure** through the Blender MCP as in `co-director/docs/BLENDER_MCP.md`
    (throwaway Blender, only through build scripts, at most 3 viewport pictures per build step).
+   **Never call Blender directly** (own scripts: `./film blender SCRIPT.py`). **Check background work** (render, command, thread): say how
+   long it should take, then look with `./film running` after that time and whenever the director writes; do not just wait for the
+   "finished" message (`co-director/docs/LOOP.md` "Work in the background").
    **Review:** in short pieces (rule: one scene per round, a fresh session per piece, at most 3 at once), no pictures in the chat. The director
    comments in `./film review`; only after their "done" in the chat set `./film correction-start <SCENE> "…"` and read
    `./film comments <SCENE>`; after the fix `--implemented ID --answer …`, queue the render, `./film correction-end <SCENE>` (also when

@@ -163,6 +163,7 @@ Blender only runs on your Mac, so the threads have to work **on your computer**,
    We are making an animated film. The film folder is ~/repos/my_long_film on my Mac.
    Every thread works on my Mac in this folder, not in the cloud, and first reads HANDOVER.md and CLAUDE.md.
    Only one thread at a time. At the end it overwrites HANDOVER.md.
+   A thread says how long a render takes. The coordinator checks running threads whenever I write and when one takes longer than that.
    I cannot program and I do not know Blender: explain technical terms, run commands yourself.
    Approvals only from me.
    ```

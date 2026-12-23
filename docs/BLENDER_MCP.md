@@ -11,7 +11,8 @@ through `./film`.
 | **`./film`** (renders directly, or `--queue` + `./film queue`) | **everything that is a render**: stills, preview, final render, contact sheet, animatic | interactive investigation |
 
 A viewport screenshot is not a render. The film's rule "render only through `./film`" stays valid.
-If the MCP gets no connection: run the same scripts through `./film`, never `blender` directly from the chat.
+If the MCP gets no connection: run the same scripts through `./film` (own scripts: `./film blender SCRIPT.py`), never `blender` directly from
+the chat: a direct call can hang unnoticed (`LOOP.md` "Work in the background").
 
 ## Principle
 - The `.py` files in `scripts/` are the **single source of truth**. The scene in Blender is a disposable preview.

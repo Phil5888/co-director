@@ -34,8 +34,9 @@ Rule: a step only when the one before has passed. Brightness is checked by `./fi
 **Two cases:** if Claude can start Blender itself (Claude Code on your computer, `BLENDER` in `film.conf` executable), `./film` renders
 directly and no queue is needed. If Claude runs where Blender cannot be started (virtual machine, cloud), or with `--queue`, the queue is used:
 once in the terminal `cd ~/repos/<FILM> && ./film queue` (runs until Ctrl+C, picks up new jobs itself; notification on macOS after each render).
-`./film queue-status` shows whether it is alive (pulse in `jobs/.alive`; a job in `jobs/running/` counts as alive); `./film wait` says so on
-`STILL_OPEN`. After a change to `render_queue.sh`, stop the queue once and restart it, otherwise the old version keeps running.
+`./film queue-status` shows whether it is alive (pulse in `jobs/.alive`; a job in `jobs/running/` counts as alive unless the queue was
+closed during it); `./film wait` says so on `STILL_OPEN` and stops with `STUCK` if nobody is working on the job. `./film running` shows what
+renders or waits right now (`LOOP.md` "Work in the background"). After a change to `render_queue.sh`, stop the queue once and restart it, otherwise the old version keeps running.
 Claude drops jobs as scripts into `jobs/pending/`; the queue runs them in order and writes `jobs/done/<name>.log` and `<name>.status`
 (exit code). Claude reads log and pictures and carries on.
 **Security:** the queue runs whatever lies in `jobs/pending/`. Run it only in your own project folder.

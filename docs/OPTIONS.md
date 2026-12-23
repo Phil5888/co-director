@@ -62,7 +62,7 @@ The rules behind it: `STEP_SIZES.md` and `NEW_PROJECT.md`. When something change
 **Claude:** renders all scenes in full quality and checks them. This takes long, also overnight.
 **You:** start "Start film.command", keep the computer plugged in and watch the finished film (test viewer: screening 3).
 **You decide:** picture lock, or a revision round.
-**Check progress:** `cd ~/repos/<FILM> && ./film queue-status`
+**Check progress:** `cd ~/repos/<FILM> && ./film running`
 
 ## p8 · Sound, edit, titles
 **Claude:** lists all sound effects, places them frame-accurately and makes a rough mix.
