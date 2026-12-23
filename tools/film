@@ -412,7 +412,7 @@ BANNER
     # Is the tool of this film already running (default port)? Then just open the browser.
     URL="http://127.0.0.1:${REVIEW_PORT:-8765}/"
     if python3 -I -c 'import json,sys,urllib.request as u; d=json.load(u.build_opener(u.ProxyHandler({})).open(sys.argv[1]+"api/scan",timeout=2)); import os; sys.exit(d["default"]!=os.path.abspath(sys.argv[2]))' "$URL" "$SCENE_FRAMES_DIR" 2>/dev/null; then
-      echo "The review tool is already running: $URL"; command -v open >/dev/null && open "$URL"
+      echo "The review tool is already running: $URL"; command -v open >/dev/null && open "$URL?start"
       [ -z "$QPID" ] && exit 0
       echo "Leave this window open while rendering. To stop: Ctrl+C or close the window."; wait "$QPID"
     else

@@ -151,6 +151,8 @@ dialog::backdrop { background:#000a; }
 <script>
 const $ = id => document.getElementById(id);
 const video = $('video'), video2 = $('video2'), image = $('image'), stage = $('stage');
+/* Opened by the start command (?start): show the folder of this film, not the one chosen last (all films share the browser storage). */
+if (new URLSearchParams(location.search).has('start')) { localStorage.removeItem('review.root'); history.replaceState(null, '', location.pathname); }
 let root = localStorage.getItem('review.root') || '', defaultRoot = '', fps = 24, scenes = [], sheets = [], folders = [], videos = [], scene = null, zoom = 1;
 let index = 0, playing = false, draft = null, loadToken = 0, imageTimer = null, corr = {};
 /* Sound: the sound track runs next to the muted video and is kept in step; span = start of a time span for the next comment. */
@@ -185,6 +187,9 @@ async function scan(keep) {
   try {
     say('Loading …');
     const data = await api('/api/scan?' + new URLSearchParams({root}));
+    const home = localStorage.getItem('review.home');   // film the remembered folder belongs to
+    localStorage.setItem('review.home', data.default);
+    if (root && home && home !== data.default && data.root !== data.default) { root = ''; return scan(); }
     root = data.root; defaultRoot = data.default; fps = data.fps; scenes = data.scenes; $('soundsLink').hidden = !data.has_sounds;
     if (data.root === data.default) corr = Object.fromEntries(scenes.filter(s => s.correction).map(s => [s.name, s.correction])); sheets = data.sheets; folders = data.folders; videos = data.videos;
     localStorage.setItem('review.root', root === defaultRoot ? '' : root);
