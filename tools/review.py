@@ -670,7 +670,7 @@ def serve(a):
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     print(f"Review: {url}\nFolder: {Handler.default_root}\nStop with Ctrl+C", flush=True)
     if not a.no_open:
-        threading.Timer(0.3, webbrowser.open, [url]).start()
+        threading.Timer(0.3, webbrowser.open, [url + "?start"]).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
