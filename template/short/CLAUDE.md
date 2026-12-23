@@ -10,6 +10,7 @@ If the film grows beyond that, tell the director; then the full process applies.
 3. The director does not need to program or operate Blender. Light, sky, movement, bursts and text through `scripts/scene_helpers.py`
    (with the voxel style: blocks, also `cylinder`, `blob`, and movable parts (`bio.build_movable`) through `scripts/voxelkit/`);
    example `scripts/scenes/final/s00.py`. Own `bpy` code only when none of that fits, and then tell the director.
+   Never call Blender directly: own scripts run with `./film blender SCRIPT.py`.
 4. `./film` starts Blender itself if it can be started here. Only otherwise (e.g. from a virtual machine) the job goes to the queue: then the
    director double-clicks "Start film.command".
    **Before every preview and final render** tell the director what you are going to render now, and that they can use the render queue instead
@@ -18,6 +19,8 @@ If the film grows beyond that, tell the director; then the full process applies.
    onto the picture): double-click "Start film.command" or in the terminal `cd ~/repos/<FILM> && ./film start`; leave the window open.
    When the director says they have commented: `./film correction-start S01 "…"`, `./film comments S01`, change, render again, per comment
    `./film comments --implemented ID --answer "…"`, then `./film correction-end S01`.
+   **Check renders and other background commands:** say how long it should take, look with `./film running` after that time and whenever
+   the director writes. Past twice the time or `STUCK`: find out why, stop, fix, tell the director.
 5. If there are characters: after the briefing the character sheet (`co-director/docs/NEW_PROJECT.md` "Character sheet in the short path"),
    continue only after the director's OK. Before the real build the storyboard ("Storyboard before building"): placeholders only,
    `./film stills S01`, `./film storyboard`, image critic, director's OK. Only then details and movement.

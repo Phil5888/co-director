@@ -20,7 +20,7 @@ notify() {  # notification on the Mac: notify TITLE TEXT (values as arguments, n
   command -v osascript >/dev/null 2>&1 || return 0
   osascript -e 'on run argv' -e 'display notification (item 2 of argv) with title (item 1 of argv)' -e 'end run' "$1" "$2" >/dev/null 2>&1 || true
 }
-trap 'rm -f "$ALIVE"; echo; echo "Queue stopped."; exit 0' INT TERM
+trap 'rm -f "$ALIVE"; echo; echo "Queue stopped."; exit 0' INT TERM HUP
 
 echo "Queue running in $ROOT (Ctrl-C stops it). Jobs: $PEND/*.sh"
 while true; do

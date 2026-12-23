@@ -14,6 +14,7 @@ IN_PKG=0; [ "$PKG" = "$ROOT" ] && IN_PKG=1   # called in the package folder itse
 : "${BLENDER:=blender}" "${BUILD_SCRIPT:=scripts/scenes/final/build.py}" "${PREVIEW_DIR:=renders/final_preview}"
 : "${FINAL_DIR:=renders/final}" "${SHOTS_CSV:=docs/story/shots.csv}" "${FPS:=24}" "${ENGINE:=eevee}" "${PROJECT_NAME:=film}"
 : "${DECISION_PREFIX:=D}"   # prefix of the decision IDs in docs/DECISIONS.md
+: "${STALL_TIMEOUT:=600}"   # a Blender run with no output and no new file for this many seconds is stopped
 : "${SCENE_FRAMES_DIR:=renders/scenes}" "${SHEET_DIR:=renders/sheets}" "${RENDERS_DIR:=renders}"   # ./film review shows both
 : "${SOUND_DIR:=renders/sound}" "${SOUND_CATALOG:=}" "${SOUND_LIST:=}"   # sound tracks (./film sound-mix), sound catalog and sound list for ./film review
 SOUNDARGS=(--sound-dir "$SOUND_DIR"); [ -n "$SOUND_CATALOG" ] && SOUNDARGS+=(--catalog "$SOUND_CATALOG"); [ -n "$SOUND_LIST" ] && SOUNDARGS+=(--sound-list "$SOUND_LIST")
@@ -32,7 +33,9 @@ queue_state() {  # sets QSTATE (text) and QALIVE (1 = alive, 0 = not active); so
   now=$(date +%s); run="$(ls jobs/running 2>/dev/null | grep '\.sh$' | head -1 | sed 's/\.sh$//')"
   ts=""; jn="-"; js=0
   [ -f jobs/.alive ] && read -r ts jn js < jobs/.alive
-  if [ -n "$run" ]; then   # the time stamp does not change during a long render: an entry in jobs/running/ counts as alive
+  if [ -n "$run" ] && [ -z "$ts" ] && [ -z "$(active_runs)" ]; then   # the queue removes .alive when it stops: this job was cut off
+    QALIVE=0; QSTATE="not active, job $run was interrupted (queue it again): cd $SHOW && ./film queue"
+  elif [ -n "$run" ]; then   # the time stamp does not change during a long render: an entry in jobs/running/ counts as alive
     QALIVE=1; QSTATE="running job $run"
     if [ "$jn" = "$run" ] && [ "${js:-0}" -gt 0 ] 2>/dev/null; then QSTATE="$QSTATE for $((now - js)) s"; fi
   elif [ -n "$ts" ]; then
@@ -44,11 +47,15 @@ queue_state() {  # sets QSTATE (text) and QALIVE (1 = alive, 0 = not active); so
   fi
 }
 
-blender_job() {  # blender_job NAME ARGS...  → runs Blender or files a job
+blender_job() {  # blender_job NAME ARGS...  → runs Blender or files a job; BLEND = file to open first, BS = script
   local name="$1"; shift
-  local full="\"$BLENDER\" --background ${BFLAGS:-} --python ${BS:-$BUILD_SCRIPT} -- $*"
-  [ -n "${AFTER:-}" ] && full="$full && $AFTER"     # follow-up step in the same job, only if Blender succeeds (e.g. scene folder)
+  # always through run_blender.py: script errors give an exit code, a silent Blender is stopped instead of hanging for ever
+  local cmd=(python3 -I "$MT/run_blender.py" --name "$name" --stall "$STALL_TIMEOUT" -- "$BLENDER" --background ${BFLAGS:-})
+  [ -n "${BLEND:-}" ] && cmd+=("$BLEND")
+  cmd+=(--python-exit-code 1 --python "${BS:-$BUILD_SCRIPT}" -- "$@")
   if [ "$QUEUE" = 1 ] || [ ! -x "$BLENDER" ]; then
+    local full; full="$(printf '%q ' "${cmd[@]}")"
+    [ -n "${AFTER:-}" ] && full="$full && $AFTER"     # follow-up step in the same job, only if Blender succeeds (e.g. scene folder)
     mkdir -p jobs/pending
     local f="jobs/pending/$(date +%Y%m%d_%H%M%S)_$name.sh" n=2
     while [ -e "$f" ]; do f="${f%.sh}"; f="${f%_v[0-9]*}_v$n.sh"; n=$((n + 1)); done   # same second, same name (variant): do not overwrite
@@ -56,10 +63,21 @@ blender_job() {  # blender_job NAME ARGS...  → runs Blender or files a job
     echo "Job filed: $f"
     queue_state; echo "Queue: $QSTATE"
   else
-    echo "+ cd $SHOW && $full"
-    # shellcheck disable=SC2086
-    "$BLENDER" --background --python "${BS:-$BUILD_SCRIPT}" -- "$@" && { [ -z "${AFTER:-}" ] || bash -c "$AFTER"; }
+    echo "+ cd $SHOW && ${BLENDER} --background ${BLEND:-} --python ${BS:-$BUILD_SCRIPT} -- $*"
+    "${cmd[@]}" && { [ -z "${AFTER:-}" ] || bash -c "$AFTER"; }
   fi
+}
+
+active_runs() {  # one line per Blender run that is going on now: name, time so far, time since the last progress
+  local f pid name started last now
+  now=$(date +%s)
+  for f in renders/.running/*; do
+    [ -f "$f" ] || continue
+    pid="${f##*/}"
+    if ! kill -0 "$pid" 2>/dev/null; then rm -f "$f"; continue; fi
+    read -r name started last < "$f" || continue
+    echo "RUNNING $name for $((now - started)) s, last progress $((now - last)) s ago (stopped after $STALL_TIMEOUT s without)"
+  done
 }
 
 need() { [ -n "${1:-}" ] || { echo "Scene missing, e.g. ./film $CMD S01" >&2; exit 2; }; }
@@ -109,6 +127,9 @@ case "$CMD" in
 ./film docs-check [KB]                Documentation files above the limit (default 20 KB, without docs/archive/)
 ./film phase [KEY] [--again]          What you can do and choose at this step (shown once per film)
 ./film blind [LIST]                   Blind input for the story critic → renders/blind_input.txt (default: docs/story/SHOTS.md)
+./film blender [FILE.blend] SCRIPT.py [ARGS…]
+                                      Run an own script in Blender (checks, probes); never call Blender directly
+./film running                        What is rendering or waiting right now, one line each (cheap check)
 ./film smoke                          Blender smoke test (version, engine, small test image) as a job
 ./film wait [NAME] [--timeout S]      Blocks until the job is done (at most 170 s per call), prints one line
 ./film result [NAME]                  Compact result: status plus only the error/warning lines of the log
@@ -184,6 +205,21 @@ EOF_H
       --out "$SCENE_FRAMES_DIR" --fps "$FPS" ${V:+--variant} || exit 1
     echo "Watch and comment: cd $SHOW && ./film start   (or double-click \"Start film.command\")" ;;
   final)   need "${1:-}"; S="$1"; shift; blender_job "final_$S" --scene "$S" --final --res 100 --engine "$ENGINE" "$@" ;;
+  blender)
+    BL=""; case "${1:-}" in *.blend) BL="$1"; shift ;; esac
+    [ -n "${1:-}" ] || { echo "./film blender [FILE.blend] SCRIPT.py [ARGS…]" >&2; exit 2; }
+    SC="$1"; shift
+    [ -f "$SC" ] || { echo "Script not found: $SC" >&2; exit 2; }
+    [ -z "$BL" ] || [ -f "$BL" ] || { echo "File not found: $BL" >&2; exit 2; }
+    N="${SC##*/}"; BLEND="$BL" BS="$SC" blender_job "script_${N%.py}" "$@" ;;
+  running)
+    out="$(active_runs)"
+    queue_state
+    waiting=$(ls jobs/pending/*.sh 2>/dev/null | wc -l | tr -d ' ')
+    [ -n "$out" ] && echo "$out"
+    [ "$waiting" -gt 0 ] && echo "WAITING $waiting job(s) in jobs/pending/; queue: $QSTATE"
+    case "$QSTATE" in *interrupted*) echo "Queue: $QSTATE" ;; esac
+    [ -n "$out" ] || [ "$waiting" -gt 0 ] || case "$QSTATE" in *interrupted*) ;; *) echo "Nothing is rendering or waiting." ;; esac ;;
   bench)   need "${1:-}"; S="$1"; shift; blender_job "bench_$S" --scene "$S" --bench --res 100 --no-save --engine "$ENGINE" "$@" ;;
   stills-check)
     # without argument: stills folder, only images of the last 2 h; scene (e.g. S05): only S05-*, no time limit; paths are checked as given
@@ -380,10 +416,15 @@ EOF_H
     n=0
     while [ ! -f "jobs/done/$NAME.status" ]; do
       sleep 2; n=$((n+2))
-      if [ "$n" -ge "$TO" ]; then
-        where="waiting"; [ -f "jobs/running/$NAME.sh" ] && where="running"
+      where="waiting"; [ -f "jobs/running/$NAME.sh" ] && where="running"
+      if [ $((n % 10)) = 0 ] || [ "$n" -ge "$TO" ]; then
         queue_state
-        echo "STILL_OPEN $NAME ($where) after ${n} s; queue: $QSTATE"; exit 3
+        if [ "$QALIVE" = 0 ]; then echo "STUCK $NAME ($where): nobody is working on it; queue: $QSTATE"; exit 4; fi
+      fi
+      if [ "$n" -ge "$TO" ]; then
+        echo "STILL_OPEN $NAME ($where) after ${n} s; queue: $QSTATE"
+        [ "$where" = running ] && active_runs
+        exit 3
       fi
     done
     read -r code secs < "jobs/done/$NAME.status"

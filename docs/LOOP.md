@@ -14,7 +14,7 @@ change (data values)  →  ./film check  →  (while building: measure via MCP, 
 
 ## Rules for few tokens
 1. **Waiting costs almost nothing if it blocks.** `./film wait` blocks up to 170 s in one call and prints one line
-   (`DONE … in 41 s` / `ERROR …` / `STILL_OPEN …`). No asking in the chat, no guessing. Longer renders: several `wait` calls in a row
+   (`DONE … in 41 s` / `ERROR …` / `STILL_OPEN …` / `STUCK …`: nobody is working on the job). No asking in the chat, no guessing. Longer renders: several `wait` calls in a row
    (about 100 tokens each) or a scheduled wake-up, then nothing is spent until the render is finished.
 2. **Render cheaply.** Stills instead of animation, one picture per shot (middle), 25–50 % resolution, few samples, EEVEE.
    Goal: under 2 minutes of waiting per pass.
@@ -52,6 +52,24 @@ change (data values)  →  ./film check  →  (while building: measure via MCP, 
     c) Agents only on the **first** sheet of a block; fix rounds are checked by Claude itself (numbers + one sheet).
     d) Keep sheets small: 3 pictures per shot, 1200 px wide (`FRAMES=3 ./film sheet-block …`); cut into parts of ≤ 10 rows.
     e) Cost per session as one line "Cost:" in `docs/LESSONS.md` (main session estimated, agents measured, render time).
+
+## Work in the background: check it now and then
+A hung render looks like a long one. Nobody notices it unless somebody looks, and waiting for a "finished" message is not looking.
+
+**What the tools already stop.** Every Blender call through `./film` runs without input, ends with an exit code on a script error, and is
+stopped with `HUNG` when it prints nothing and writes no file for `STALL_TIMEOUT` seconds (`film.conf`). This only holds through `./film`:
+**never call Blender directly.** Own scripts (checks, probes, measurements): `./film blender SCRIPT.py` (with a file:
+`./film blender FILE.blend SCRIPT.py`).
+
+**What Claude does itself**, in a single chat, in a thread and as coordinator:
+1. When starting something in the background (render, command, agent, thread), say how long it should take.
+2. Look once that time has passed, and also whenever the director writes while it is still running. `./film running` prints one line per
+   render with its age and its last progress, plus jobs that wait for a queue that is not running (about 50–100 tokens).
+3. Past twice the expected time, or `STUCK`: find out why (`./film result`, the end of the output), stop it, fix it, tell the director in one
+   sentence. Do not just go on waiting.
+4. Other commands of your own (installs, downloads, loops) get a time limit when you start them.
+
+Do not poll in a loop: a few single looks cost almost nothing, one every few seconds does.
 
 ## How Claude reaches Blender
 | Way | Needs | Use |
