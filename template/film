@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Wrapper: the general ./film lives in co-director/tools/film; the project is this folder.
+FILM_ROOT="$(cd "$(dirname "$0")" && pwd)"; export FILM_ROOT
+exec bash "$FILM_ROOT/co-director/tools/film" "$@"

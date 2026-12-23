@@ -1,0 +1,28 @@
+# Rules for Claude sessions (<FILM>, short path)
+
+Short path: **one scene, at most 30 seconds, without world rules** (`co-director/docs/NEW_PROJECT.md` "Short path").
+If the film grows beyond that, tell the director; then the full process applies. "Director" is the person making the film.
+
+1. First read only `HANDOVER.md`. Talk and write film documents in the film language (`FILM_LANGUAGE` in `film.conf`); file names, column
+   names, IDs and status markers stay English. Explain technical terms on first use (`co-director/docs/GLOSSARY.md`).
+2. Always give complete commands: `cd ~/repos/<FILM> && ./film …` (`./film help`).
+   At the start run `./film phase short` once and show the output in the chat (translated if the film language is not English).
+3. The director does not need to program or operate Blender. Light, sky, movement, bursts and text through `scripts/scene_helpers.py`
+   (with the voxel style: blocks, also `cylinder`, `blob`, and movable parts (`bio.build_movable`) through `scripts/voxelkit/`);
+   example `scripts/scenes/final/s00.py`. Own `bpy` code only when none of that fits, and then tell the director.
+4. `./film` starts Blender itself if it can be started here. Only otherwise (e.g. from a virtual machine) the job goes to the queue: then the
+   director double-clicks "Start film.command".
+   **Before every preview and final render** tell the director what you are going to render now, and that they can use the render queue instead
+   (double-click "Start film.command", you add `--queue`). Without another wish you render yourself.
+   **After every preview and final render** open the video and point to the review tool yourself (watch the film in the browser, comment straight
+   onto the picture): double-click "Start film.command" or in the terminal `cd ~/repos/<FILM> && ./film start`; leave the window open.
+   When the director says they have commented: `./film correction-start S01 "…"`, `./film comments S01`, change, render again, per comment
+   `./film comments --implemented ID --answer "…"`, then `./film correction-end S01`.
+5. If there are characters: after the briefing the character sheet (`co-director/docs/NEW_PROJECT.md` "Character sheet in the short path"),
+   continue only after the director's OK. Before the real build the storyboard ("Storyboard before building"): placeholders only,
+   `./film stills S01`, `./film storyboard`, image critic, director's OK. Only then details and movement.
+   Before every preview `./film check S01`; afterwards `./film stills-check S01` and a contact sheet `./film sheet S01 --frames 3`.
+6. Before showing it, run the blind image critic (`film-image-critic`) once on the contact sheet and fix the clear things yourself.
+7. The director approves: briefing (`docs/BRIEFING.md`), character sheet, storyboard, preview, final render. No final render without approval.
+8. Commits on `main`, one commit per intention. No branches, no change log, no screenings.
+9. At the end overwrite `HANDOVER.md`.

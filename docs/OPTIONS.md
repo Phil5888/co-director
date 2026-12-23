@@ -1,0 +1,88 @@
+# What you can do and choose in each step
+
+When a step starts for the first time, Claude shows the matching section in the chat, once per film:
+`./film phase <key>` (remembered in `docs/PHASES_SHOWN.txt`; `--again` shows it again, without a key you get the list).
+If the film language is not English, Claude shows it translated.
+The rules behind it: `STEP_SIZES.md` and `NEW_PROJECT.md`. When something changes there, update this file.
+
+## briefing · Briefing before the start
+**You:** tell freely what you have in mind. Reference pictures, films or links help (`references/`).
+**Claude:** turns it into one page (`docs/BRIEFING.md`), asks only what is missing, and estimates effort and risks.
+**You decide:** whether the page is right, and whether to take the short path (one scene, at most 30 s) or the full process.
+**Options:** Claude can search the web for references and let you pick.
+
+## p0 · Idea and scope
+**You:** answer questions about logline, tone, length, number of scenes, characters, places and audience.
+**Claude:** does nothing alone here.
+**You decide:** the scope.
+**Options:** "grill me thoroughly" (one question at a time), or state up front what is settled. Name a test viewer who watches later.
+
+## p1 · Story
+**You:** tell and decide the plot, world rules and motives.
+**Claude:** has the story checked for contradictions and by a blind test viewer.
+**You decide:** for each gap whether to close it or leave it. After that your test viewer may see the story (screening 1).
+**Options:** ask for variants, or ask the test viewer early for an idea round.
+
+## p2 · Characters and places, rough
+**You:** decide design and proportions.
+**Claude:** builds rough versions and checks dimensions, rig and whether every character fits into every place.
+**You get:** a size comparison and a site plan to look at.
+**Options:** variants side by side (a/b/c), a reference picture per character.
+
+## p3 · Shot list and sound idea
+**You:** decide shots, durations and the sound idea.
+**Claude:** fills in the list, calculates durations and focal lengths, has rules and clarity checked.
+**You get:** the findings with a proposal for each.
+**Options:** "cut to N minutes", drop or add single shots.
+
+## storyboard · Storyboard before building
+**Claude:** builds only placeholders and makes one rough picture per shot with "what happens" and "what you hear".
+**You:** say "fine" or what is wrong, per ID (at most two fix rounds).
+**You decide:** framing, arrangement, mood. Movement comes later.
+**Look:** `cd ~/repos/<FILM> && open renders/sheets/storyboard.png`
+
+## p4 · Layout animatic (the film in rough form)
+**Claude:** places characters in key poses and sets paths and cameras until the checks are green.
+**You:** watch the rough version without sound and sign off; your test viewer too (screening 2).
+**Watch and comment:** `cd ~/repos/<FILM> && ./film start` (comments straight onto the picture).
+**Options:** swapping a camera or a shot is still cheap now. Claude builds the details only after your OK.
+
+## p5 · Pilot scene
+**Claude:** builds one scene completely and measures how long rendering takes.
+**You:** pick style and render engine from variants side by side and approve the final render of this scene.
+**Options:** prettier and slower (Cycles) or fast (EEVEE); Claude tells you the times.
+
+## p6 · Detail, block by block
+**Claude:** builds details and movement per scene, checks numbers first and pictures second, and fixes things itself within fixed limits.
+**You:** review in short pieces (one scene per round), then write "S01 done" in the chat.
+**Watch and comment:** `cd ~/repos/<FILM> && ./film start`; in the window "Good" or "Reopen".
+**Options:** "work everything in, I'm away": Claude works through all comments and saves questions for you.
+
+## p7 · Final render and picture lock
+**Claude:** renders all scenes in full quality and checks them. This takes long, also overnight.
+**You:** start "Start film.command", keep the computer plugged in and watch the finished film (test viewer: screening 3).
+**You decide:** picture lock, or a revision round.
+**Check progress:** `cd ~/repos/<FILM> && ./film queue-status`
+
+## p8 · Sound, edit, titles
+**Claude:** lists all sound effects, places them frame-accurately and makes a rough mix.
+**You:** choose key sounds and music, listen block by block and comment on time ranges.
+**Listen:** `cd ~/repos/<FILM> && ./film start`; "Listen to sounds" at the top right, key T toggles the sound.
+**Options:** titles and credits, music yes or no. From now on the picture only changes through a change request.
+
+## revision · Revision after feedback
+**You:** hand in feedback, also as a photo or voice note in `human_input/`.
+**Claude:** writes it down word for word, asks about unclear points, shows findings, affected shots and effort.
+**You decide:** per finding change, keep, discard or later; then approve the whole list.
+**Options:** as many rounds as you like until you set picture lock.
+
+## short · Short path (one scene, at most 30 s)
+**You approve:** briefing, characters (if any), storyboard, preview, final render.
+**Claude:** builds and checks alone in between. You do not need to program or operate Blender.
+**Rendering:** Claude renders itself and tells you beforehand; on request through the queue ("Start film.command").
+**Watch and comment:** `cd ~/repos/<FILM> && ./film start`
+**Options:** two variants per character, a different style (costs more), reference pictures, or switch to the full process if the film grows.
+
+## always · At any time
+Ask back, say "stop" or "explain that more simply". Claude changes what has been decided only after your OK.
+All commands: `cd ~/repos/<FILM> && ./film help`

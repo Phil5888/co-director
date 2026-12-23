@@ -1,0 +1,21 @@
+{
+  "obstacles": {"shelf": [2.0, 0.0, 0.0, 2.4, 1.0, 1.8]},
+  "figures": {
+    "grandpa": {"pos": [1.5, 0.5, 0.0], "yaw": 0, "height": 1.8, "width": 0.5, "head_z": 1.55}
+  },
+  "cameras": {
+    "good": {"pos": [1.5, 3.0, 1.4], "target": [1.5, 0.5, 1.2], "lens": 35},
+    "bad": {"pos": [0.0, 0.5, 1.4], "target": [1.5, 0.5, 1.2], "lens": 35},
+    "behind_shelf": {"pos": [3.5, 0.5, 1.2], "target": [1.5, 0.5, 1.2], "lens": 35}
+  },
+  "shots": {
+    "OK-01": {"camera": "good",
+              "figures": {"grandpa": {"head_turn": 90, "face_visible": true}},
+              "props": {"pot": {"pos": [2.0, 1.5, 0.6], "anchor": "grandpa"}}},
+    "ERROR-01": {"camera": "bad",
+              "figures": {"grandpa": {"head_turn": 0, "face_visible": true}},
+              "props": {"pot": {"pos": [3.0, 0.5, 0.6], "anchor": "grandpa"}}},
+    "ERROR-02": {"camera": "behind_shelf",
+              "figures": {"grandpa": {"head_turn": 0, "face_visible": true}}}
+  }
+}

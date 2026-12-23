@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Wrapper for the package folder itself, e.g.:  ./film doctor   ./film new-project ~/repos/my_first_film --short
+FILM_ROOT="$(cd "$(dirname "$0")" && pwd)"; export FILM_ROOT
+exec bash "$FILM_ROOT/tools/film" "$@"

@@ -1,0 +1,424 @@
+#!/usr/bin/env bash
+# One wrapper for all recurring commands. Every call prints the complete (copyable) command before running it.
+# Usage:  cd ~/repos/MY_FILM && ./film help
+# If Blender cannot run here (e.g. in Claude's Linux VM) or --queue is set, the job is put into jobs/pending/.
+set -u
+# Lives in <package>/tools/; called through the wrapper ./film in the project folder (which sets FILM_ROOT).
+CALLER="$PWD"
+PKG="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="${FILM_ROOT:-$(cd "$PKG/.." && pwd)}"; export FILM_ROOT="$ROOT"
+cd "$ROOT" || exit 1
+MT="${PKG#"$ROOT"/}/tools"   # general tools, relative to the project (co-director/tools)
+IN_PKG=0; [ "$PKG" = "$ROOT" ] && IN_PKG=1   # called in the package folder itself, not in a film
+[ -f film.conf ] && . ./film.conf
+: "${BLENDER:=blender}" "${BUILD_SCRIPT:=scripts/scenes/final/build.py}" "${PREVIEW_DIR:=renders/final_preview}"
+: "${FINAL_DIR:=renders/final}" "${SHOTS_CSV:=docs/story/shots.csv}" "${FPS:=24}" "${ENGINE:=eevee}" "${PROJECT_NAME:=film}"
+: "${SCENE_FRAMES_DIR:=renders/scenes}" "${SHEET_DIR:=renders/sheets}" "${RENDERS_DIR:=renders}"   # ./film review shows both
+: "${SOUND_DIR:=renders/sound}" "${SOUND_CATALOG:=}" "${SOUND_LIST:=}"   # sound tracks (./film sound-mix), sound catalog and sound list for ./film review
+SOUNDARGS=(--sound-dir "$SOUND_DIR"); [ -n "$SOUND_CATALOG" ] && SOUNDARGS+=(--catalog "$SOUND_CATALOG"); [ -n "$SOUND_LIST" ] && SOUNDARGS+=(--sound-list "$SOUND_LIST")
+
+QUEUE=0
+ARGS=()
+for x in "$@"; do if [ "$x" = "--queue" ]; then QUEUE=1; else ARGS+=("$x"); fi; done
+set -- ${ARGS[@]+"${ARGS[@]}"}
+CMD="${1:-help}"; shift || true
+
+SHOW="${PROJECT_DIR:-$ROOT}"   # path for copyable output (on your computer), independent of where ./film runs
+run() { echo "+ cd $SHOW && $*"; "$@"; }
+
+queue_state() {  # sets QSTATE (text) and QALIVE (1 = alive, 0 = not active); source: jobs/.alive and jobs/running/
+  local now run ts jn js age
+  now=$(date +%s); run="$(ls jobs/running 2>/dev/null | grep '\.sh$' | head -1 | sed 's/\.sh$//')"
+  ts=""; jn="-"; js=0
+  [ -f jobs/.alive ] && read -r ts jn js < jobs/.alive
+  if [ -n "$run" ]; then   # the time stamp does not change during a long render: an entry in jobs/running/ counts as alive
+    QALIVE=1; QSTATE="running job $run"
+    if [ "$jn" = "$run" ] && [ "${js:-0}" -gt 0 ] 2>/dev/null; then QSTATE="$QSTATE for $((now - js)) s"; fi
+  elif [ -n "$ts" ]; then
+    age=$((now - ts)); [ "$age" -lt 0 ] && age=0
+    if [ "$age" -le "${QUEUE_ALIVE_MAX:-15}" ]; then QALIVE=1; QSTATE="active, last pulse $age s ago"
+    else QALIVE=0; QSTATE="not active (last pulse $age s ago): cd $SHOW && ./film queue"; fi
+  else
+    QALIVE=0; QSTATE="not active: cd $SHOW && ./film queue"
+  fi
+}
+
+blender_job() {  # blender_job NAME ARGS...  → runs Blender or files a job
+  local name="$1"; shift
+  local full="\"$BLENDER\" --background ${BFLAGS:-} --python ${BS:-$BUILD_SCRIPT} -- $*"
+  [ -n "${AFTER:-}" ] && full="$full && $AFTER"     # follow-up step in the same job, only if Blender succeeds (e.g. scene folder)
+  if [ "$QUEUE" = 1 ] || [ ! -x "$BLENDER" ]; then
+    mkdir -p jobs/pending
+    local f="jobs/pending/$(date +%Y%m%d_%H%M%S)_$name.sh" n=2
+    while [ -e "$f" ]; do f="${f%.sh}"; f="${f%_v[0-9]*}_v$n.sh"; n=$((n + 1)); done   # same second, same name (variant): do not overwrite
+    printf '%s\n' "$full" > "$f"
+    echo "Job filed: $f"
+    queue_state; echo "Queue: $QSTATE"
+  else
+    echo "+ cd $SHOW && $full"
+    # shellcheck disable=SC2086
+    "$BLENDER" --background --python "${BS:-$BUILD_SCRIPT}" -- "$@" && { [ -z "${AFTER:-}" ] || bash -c "$AFTER"; }
+  fi
+}
+
+need() { [ -n "${1:-}" ] || { echo "Scene missing, e.g. ./film $CMD S01" >&2; exit 2; }; }
+need_film() { [ "$IN_PKG" = 0 ] || { echo "./film $CMD works inside a film folder. Create one with: ./film new-project ~/repos/my_first_film --short" >&2; exit 2; }; }
+export_shots() { [ -z "${SHOTS_EXPORT:-}" ] || run python3 -I "$SHOTS_EXPORT" "$SHOTS_CSV"; }
+
+case "$CMD" in help|-h|--help|doctor|new-project) ;; *) need_film ;; esac
+
+case "$CMD" in
+  help|-h|--help)
+    cat <<'EOF_H'
+./film new-project TARGET [--short] [--lang XX] [--style voxel|own] [--director NAME]
+                                      Create a new film (template + copy of this package, git init);
+                                      --short: one scene, at most 30 s, little paperwork
+./film doctor                         Checks that everything is installed and says what to do for anything missing
+./film status                         Git state, branch, start of HANDOVER.md
+./film check SCENE [--verbose]        Pre-check without Blender (precheck, scene_check, dryrun); quiet, problems only
+./film stills SCENE [--shots ID,ID]   One still per shot (Blender)
+./film stills-check [SCENE|PATH…]     Brightness report (without argument: images of the last 2 h; SCENE e.g. S05: only S05-*)
+./film preview SCENE [TAG] [--variant]  50 % preview (Blender), then the scene folder as with ./film frames
+./film frames SCENE [TAG] [--variant]   Scene folder renders/scenes/SCENE/ (latest render + every frame <ID>_+<s>s_f<frame>.jpg);
+                                      --variant: own folder SCENE_TAG next to it (choice between versions); without it old SCENE_*/ are deleted
+./film sheet SCENE [TAG] [--frames N]   Contact sheet from the preview MP4 (N images per shot, up to 8) → renders/sheets/sheet_<SCENE>.png
+./film sheet-block TAG SCENE…         Block sheet: 4 images per shot (a→e) from the previews <SCENE>_<TAG>.mp4 (FRAMES=5 for more)
+./film sheet-film [FOLDER]            One image per shot, whole film, IDs only (final render) → renders/sheets/sheet_film.png
+./film storyboard [SCENE…]            Storyboard sheet from the stills (ID, image, what happens, what you hear) → renders/sheets/storyboard.png
+./film variants IMAGE… --labels a,b   Contact sheet of variant images
+./film compare OLD NEW                Before/after for the image critic: two sheets (A/B swapped) and a key → renders/sheets/compare_*
+./film color-script                   Color script: key shot per scene with color strip, brightness, warmth → renders/sheets/color_script.png
+./film review [FOLDER] [--port N]     Watch the film in the browser and comment on the picture (default: scene folders and contact sheets)
+./film comments [SCENE…] [--all]      Read open review comments; --json for all fields
+./film comments --implemented ID [--answer TEXT]    Fix built, waiting for the render (e.g. S03-K01); --done ID
+./film comments --waiting ID --answer QUESTION      Needs the director's decision; --open ID [--answer STATE] reopens or notes the state
+./film correction-start SCENE "MESSAGE"   Set the "being fixed" marker in the review tool; call again to renew the message (stale after 3 h)
+./film correction-end SCENE           Remove the marker (session finished, stopped, parked or aborted)
+./film corrections                    All "being fixed" markers with their age, stale ones flagged
+./film final SCENE [options]          Final render, e.g. --shots S01-02 --overwrite
+./film bench SCENE [options]          Time per frame in final quality (one frame per shot), e.g. --engine cycles
+./film assemble SCENE                 PNG sequence → MP4
+./film lock-check [FOLDER] [PATTERN]  Timing lock (TIMING_LOCK) against shot plan and scene videos (default scene folders); 1 = length changed
+./film cut [preview|final]            The whole film in one piece (title + all scenes) → renders/cut/<name>[_preview].mp4 and timeline.csv
+./film sound-list [check|md|draft]    Sound list (SOUND_LIST_TOOL): check sound rules and sync points, write a readable list
+./film sounds search|fetch|page|choose|check   Sound collection: Freesound candidates, samples A/B/C, choice with license list
+./film sound-mix [SCENE…|film]        Rough mix from the sound list → SOUND_DIR/SCENE.wav (+ .csv); ./film review plays it; film = whole film
+./film where MM:SS|ID                 Film time → shot (+ second within it) or shot → film time, from the timeline
+./film d [D042|word]                  Decision log incl. archive: short list + next ID, one line, or search
+./film docs-check [KB]                Documentation files above the limit (default 20 KB, without docs/archive/)
+./film phase [KEY] [--again]          What you can do and choose at this step (shown once per film)
+./film blind [LIST]                   Blind input for the story critic → renders/blind_input.txt (default: docs/story/SHOTS.md)
+./film smoke                          Blender smoke test (version, engine, small test image) as a job
+./film wait [NAME] [--timeout S]      Blocks until the job is done (at most 170 s per call), prints one line
+./film result [NAME]                  Compact result: status plus only the error/warning lines of the log
+./film queue [--once]                 Start the render queue; keeps running, picks up new jobs, notifies after each render
+./film queue-status                   Is the queue alive? (last pulse or running job)
+./film start                          Queue (in the background, if not active) and review tool together; same as double-clicking "Start film.command"
+./film backup                         Git push, bundle, back up renders
+With --queue every Blender job is put into jobs/pending/ instead of running directly.
+EOF_H
+    ;;
+  doctor)
+    # Checks the requirements (docs/INSTALLATION.md in the package). Exit 1 if something important is missing.
+    bad=0; ok() { echo "OK      $1"; }; hint() { echo "NOTE    $1"; }; miss() { echo "MISSING $1"; echo "        -> $2"; bad=1; }
+    case "$(uname -s)" in Darwin) ok "Mac";; *) hint "Only tested on the Mac ($(uname -s)): check the paths in film.conf";; esac
+    if [ "$IN_PKG" = 1 ] && [ "$BLENDER" = blender ]; then BLENDER="$(command -v blender || echo /Applications/Blender.app/Contents/MacOS/Blender)"; fi
+    if [ -x "$BLENDER" ]; then ok "Blender: $("$BLENDER" --version 2>/dev/null | head -1)"
+    else miss "Blender not found ($BLENDER)" "Download Blender from blender.org and drag it into the Applications folder; if it lives elsewhere: set BLENDER in film.conf"; fi
+    if command -v git >/dev/null && git --version >/dev/null 2>&1; then ok "$(git --version)"
+      if [ -n "$(git config user.name)" ] && [ -n "$(git config user.email)" ]; then ok "Git name and email set"
+      else miss "Git does not know your name or email" "git config --global user.name \"Your Name\" && git config --global user.email \"you@example.org\""; fi
+    else miss "Git" "in the terminal: xcode-select --install"; fi
+    if command -v python3 >/dev/null && python3 -I -c 'pass' 2>/dev/null; then ok "$(python3 --version)"
+      python3 -I -c 'import PIL' 2>/dev/null && ok "Pillow (images and contact sheets)" || miss "Pillow (for contact sheets)" "python3 -m pip install pillow"
+    else miss "Python 3" "download from python.org"; fi
+    command -v ffmpeg >/dev/null && ok "ffmpeg" || miss "ffmpeg (for videos and contact sheets)" "first Homebrew (brew.sh), then: brew install ffmpeg"
+    command -v claude >/dev/null && ok "Claude Code" || hint "claude not found in the terminal (not needed if you use the Claude app)"
+    if [ "$IN_PKG" = 0 ]; then
+      [ -f "$BUILD_SCRIPT" ] && ok "Build script: $BUILD_SCRIPT" || miss "Build script $BUILD_SCRIPT" "check BUILD_SCRIPT in film.conf"
+      if [ "${STYLE:-voxel}" = voxel ]; then [ -d scripts/voxelkit ] && ok "Voxel kit scripts/voxelkit" || hint "scripts/voxelkit is missing (only needed for the voxel style)"; fi
+      broken=0; n=0; for a in .claude/agents/*.md; do n=$((n + 1)); [ -f "$a" ] || broken=1; done
+      [ "$n" -gt 0 ] && [ "$broken" = 0 ] && ok "Agents under .claude/agents" || hint "Film agents are missing under .claude/agents (co-director/agents/README.md)"
+      git remote | grep -q . && ok "Backup: git remote set up" || hint "No git remote yet: the work only lives on this computer (can wait)"
+    fi
+    if [ "$bad" = 0 ]; then echo "Everything important is there."
+      [ "$IN_PKG" = 1 ] && echo "Next: cd $ROOT && ./film new-project ~/repos/my_first_film --short"
+    else echo "Something important is missing (see MISSING above, help: ${PKG}/docs/INSTALLATION.md). Then run ./film doctor again."; fi
+    exit $bad ;;
+  status)
+    run git status --short; run git branch --show-current; run git log --oneline -5
+    if [ -f HANDOVER.md ]; then echo "--- HANDOVER.md (start)"; sed -n '1,25p' HANDOVER.md; else echo "(HANDOVER.md not found)"; fi ;;
+  check)
+    # Quiet: on success only warning lines and the last line, on failure the last 40 lines. With --verbose everything.
+    need "${1:-}"; S="$1"; V="${2:-}"; rc=0
+    MOD="$(dirname "$BUILD_SCRIPT")/$(printf '%s' "$S" | tr '[:upper:]' '[:lower:]').py"
+    [ -f "$MOD" ] || { echo "Scene module missing: $MOD (scene $S not built yet?)" >&2; exit 2; }
+    step() {
+      local name="$1"; shift; echo "+ cd $SHOW && $*"
+      local out code; out="$("$@" 2>&1)"; code=$?
+      if [ "$V" = "--verbose" ]; then echo "$out"
+      elif [ $code -ne 0 ]; then echo "ERROR $name (exit $code)"; echo "$out" | tail -40 | cut -c1-220
+      else
+        echo "OK $name"
+        local hits last; hits="$(echo "$out" | grep -iE 'warn|error' | head -8)"; last="$(echo "$out" | tail -1)"
+        [ -n "$hits" ] && echo "$hits" | cut -c1-200
+        echo "$hits" | grep -qxF -- "$last" || echo "$last" | cut -c1-160   # last line only if not already above
+      fi
+      return $code
+    }
+    if [ "${SHORT:-0}" = 1 ]; then step short-path python3 -I "$MT/shots_csv.py" "$SHOTS_CSV" --short || rc=1; fi
+    [ -f "data/scenes/$S.json" ] && { step precheck python3 -I "$MT/precheck.py" "data/scenes/$S.json" || rc=1; } || echo "(no data/scenes/$S.json: precheck skipped)"
+    [ -f scripts/tools/scene_check.py ] && { step scene_check python3 -I scripts/tools/scene_check.py "$S" || rc=1; }
+    [ -f scripts/tools/dryrun_final.py ] && { step dryrun python3 -I scripts/tools/dryrun_final.py -- --scene "$S" --preview ${DRYRUN_ARGS:-} || rc=1; }
+    exit $rc ;;
+  stills)  need "${1:-}"; S="$1"; shift; blender_job "stills_$S" --scene "$S" --stills "$@" ;;
+  preview) need "${1:-}"; S="$1"; shift; T=""; V=""   # then the scene folder (renders/scenes/<S>/, with --variant <S>_<T>/)
+    for x in "$@"; do case "$x" in --variant) V="--variant" ;; *) T="$x" ;; esac; done
+    AFTER="./film frames $S $T $V" blender_job "preview_$S" --scene "$S" --preview ${T:+--tag "$T"} ${BUILD_ARGS:-} ;;   # BUILD_ARGS: extra build options (variants)
+  frames)
+    need "${1:-}"; S="$1"; shift; T=""; V=""
+    for x in "$@"; do case "$x" in --variant) V="--variant" ;; *) T="$x" ;; esac; done
+    export_shots
+    run python3 -I "$MT/scene_frames.py" "$PREVIEW_DIR/${S}${T:+_$T}.mp4" --scene "$S" ${T:+--tag "$T"} --shots "$SHOTS_CSV" \
+      --out "$SCENE_FRAMES_DIR" --fps "$FPS" ${V:+--variant} || exit 1
+    echo "Watch and comment: cd $SHOW && ./film start   (or double-click \"Start film.command\")" ;;
+  final)   need "${1:-}"; S="$1"; shift; blender_job "final_$S" --scene "$S" --final --res 100 --engine "$ENGINE" "$@" ;;
+  bench)   need "${1:-}"; S="$1"; shift; blender_job "bench_$S" --scene "$S" --bench --res 100 --no-save --engine "$ENGINE" "$@" ;;
+  stills-check)
+    # without argument: stills folder, only images of the last 2 h; scene (e.g. S05): only S05-*, no time limit; paths are checked as given
+    SPATHS=(); SPFX=(); SREST=()
+    for a in "$@"; do
+      if [ -e "$a" ]; then SPATHS+=("$a")
+      elif printf '%s' "$a" | grep -qE '^[A-Za-z]+[0-9]+$'; then SPFX+=(--prefix "$a-")
+      else SREST+=("$a"); fi
+    done
+    SAGE=()
+    if [ ${#SPATHS[@]} -eq 0 ]; then
+      SPATHS=("$PREVIEW_DIR/stills"); [ ${#SPFX[@]} -eq 0 ] && SAGE=(--max-age-hours 2)
+    fi
+    run python3 -I "$MT/stills_check.py" "${SPATHS[@]}" ${SPFX[@]+"${SPFX[@]}"} ${SAGE[@]+"${SAGE[@]}"} ${SREST[@]+"${SREST[@]}"} ${STILLS_ARGS:-} ;;
+  sheet)
+    need "${1:-}"; S="$1"; shift; T=""; N=1
+    while [ $# -gt 0 ]; do case "$1" in --frames) N="${2:-}"; shift 2 || shift ;; *) T="$1"; shift ;; esac; done
+    case "$N" in [1-8]) ;; *) echo "--frames needs a number from 1 to 8" >&2; exit 2 ;; esac
+    export_shots
+    run python3 -I "$MT/contact_sheet.py" video "$PREVIEW_DIR/${S}${T:+_$T}.mp4" --shots "$SHOTS_CSV" --scene "$S" --frames "$N" -o "$SHEET_DIR/sheet_${S}${T:+_$T}.png" || exit 1
+    [ -d "$SCENE_FRAMES_DIR/${S}${T:+_$T}/frames" ] && echo "All frames: $SCENE_FRAMES_DIR/${S}${T:+_$T}/frames/" || true ;;
+  sheet-block)
+    need "${1:-}"; T="$1"; shift
+    export_shots
+    run python3 -I "$MT/contact_sheet.py" block "$@" --dir "$PREVIEW_DIR" --tag "$T" --frames "${FRAMES:-4}" --width 400 --shots "$SHOTS_CSV" \
+      -o "$SHEET_DIR/sheet_block_${T}.png" ;;
+  sheet-film)
+    D="${1:-$FINAL_DIR}"
+    export_shots
+    run python3 -I "$MT/contact_sheet.py" film --shots "$SHOTS_CSV" --dir "$D" --cols 6 --width 320 -o "$SHEET_DIR/sheet_film.png" ;;
+  review)
+    mkdir -p "$SCENE_FRAMES_DIR" "$SHEET_DIR"   # otherwise an error page as long as no preview has been rendered
+    D="$SCENE_FRAMES_DIR"; case "${1:-}" in ""|--*) ;; *) D="$1"; shift ;; esac
+    run python3 -I "$MT/review.py" serve "$D" --sheets "$SHEET_DIR" --renders "$RENDERS_DIR" "${SOUNDARGS[@]}" --fps "$FPS" --jobs jobs --shots "$SHOTS_CSV" "$@" ;;
+  comments)
+    SUB=list
+    case "${1:-}" in
+      --implemented) SUB=implemented ;;
+      --waiting) SUB=blocked ;;
+      --done) SUB="done" ;;
+      --open) SUB=reopen ;;
+    esac
+    if [ "$SUB" != list ]; then [ -n "${2:-}" ] || { echo "Comment ID missing, e.g. ./film comments $1 S03-K01" >&2; exit 2; }; shift; fi
+    python3 -I "$MT/review.py" "$SUB" "$SCENE_FRAMES_DIR" --sheets "$SHEET_DIR" --renders "$RENDERS_DIR" --sound-dir "$SOUND_DIR" "$@" ;;
+  correction-start) need "${1:-}"; S="$1"; shift
+    [ -n "${1:-}" ] || { echo "Message missing, e.g. ./film correction-start $S \"K01-K03: rebuilding the camera\"" >&2; exit 2; }
+    python3 -I "$MT/review.py" correction-start "$SCENE_FRAMES_DIR" "$S" "$@" ;;
+  correction-end) need "${1:-}"; python3 -I "$MT/review.py" correction-end "$SCENE_FRAMES_DIR" "$1" ;;
+  corrections) python3 -I "$MT/review.py" corrections "$SCENE_FRAMES_DIR" ;;
+  color-script) run python3 -I "$MT/color_script.py" --table "${COLOR_SCRIPT:-docs/story/COLOR_SCRIPT.md}" --stills "$PREVIEW_DIR/stills" -o "$SHEET_DIR/color_script.png" "$@" ;;
+  storyboard)
+    export_shots
+    run python3 -I "$MT/storyboard.py" --shots "$SHOTS_CSV" --text "${SHOTS_TEXT:-docs/story/SHOTS.md}" --stills "$PREVIEW_DIR/stills" -o "$SHEET_DIR/storyboard.png" "$@" ;;
+  variants) run python3 -I "$MT/contact_sheet.py" images "$@" -o "$SHEET_DIR/sheet_variants.png" ;;
+  compare) [ -n "${2:-}" ] || { echo "./film compare OLD_FOLDER NEW_FOLDER" >&2; exit 2; }
+    run python3 -I "$MT/contact_sheet.py" compare "$1" "$2" -o "$SHEET_DIR/compare" ;;
+  assemble)
+    need "${1:-}"; S="$1"
+    if [ -f scripts/tools/assemble_final.py ]; then run python3 scripts/tools/assemble_final.py "$S"
+    else run ffmpeg -y -framerate "$FPS" -i "$FINAL_DIR/$S/%04d.png" -c:v libx264 -pix_fmt yuv420p -crf 16 "$FINAL_DIR/$S.mp4"; fi || exit 1
+    echo "Watch: $SHOW/$FINAL_DIR/$S.mp4   Comment: cd $SHOW && ./film start" ;;
+  lock-check)   # timing lock (P8) against shot plan and scene videos; SCENE FOLDER e.g. renders/final_v2 with PATTERN '{s}.mp4'
+    : "${TIMING_LOCK:?TIMING_LOCK is missing in film.conf}"
+    [ -n "${SHOTS_EXPORT:-}" ] && python3 -I "$SHOTS_EXPORT" "$SHOTS_CSV" >/dev/null
+    M="${2:-}"; [ -n "$M" ] || M='{s}/{s}.mp4'
+    run python3 -I "$MT/cut.py" lock --lock "$TIMING_LOCK" --shots "$SHOTS_CSV" --videos "${1:-$SCENE_FRAMES_DIR}" --pattern "$M" ;;
+  cut)   # the whole film in one piece: preview (scene folders) or final (final render); checks the lock first
+    : "${TIMING_LOCK:?TIMING_LOCK is missing in film.conf}"; : "${CUT_DIR:=renders/cut}" "${CUT_NAME:=Film}"
+    [ -n "${SHOTS_EXPORT:-}" ] && python3 -I "$SHOTS_EXPORT" "$SHOTS_CSV" >/dev/null
+    if [ -n "${TITLE_SCRIPT:-}" ] && [ -n "${TITLE_VIDEO:-}" ] && [ ! -f "$TITLE_VIDEO" ]; then run python3 "$TITLE_SCRIPT"; fi
+    case "${1:-preview}" in
+      preview) V="$SCENE_FRAMES_DIR"; M='{s}/{s}.mp4'; O="$CUT_DIR/${CUT_NAME}_preview.mp4"; Z="$CUT_DIR/timeline.csv" ;;
+      final)   V="$FINAL_DIR"; M='{s}.mp4'; O="$CUT_DIR/${CUT_NAME}.mp4"; Z="$CUT_DIR/timeline_final.csv" ;;
+      *) echo "./film cut [preview|final]" >&2; exit 2 ;;
+    esac
+    run python3 -I "$MT/cut.py" film --lock "$TIMING_LOCK" --shots "$SHOTS_CSV" --videos "$V" --pattern "$M" \
+      ${TITLE_VIDEO:+--title "$TITLE_VIDEO"} -o "$O" --timeline "$Z" ;;
+  sound-list)   # the film's sound list: check (default), md (readable version), draft [--new] (once, from the shot list)
+    : "${SOUND_LIST_TOOL:?SOUND_LIST_TOOL is missing in film.conf}"; run python3 -I "$SOUND_LIST_TOOL" "${@:-check}" ;;
+  sounds)    # sound collection: search, fetch, page [--embed], choose SOUND VARIANT, check (licenses)
+    run python3 -I "$MT/sounds.py" "${@:-check}" ;;
+  sound-mix)    # rough mix from the sound list: one WAV per scene to listen to in the review tool; "film" = whole film along the timeline
+    : "${SOUND_LIST:?SOUND_LIST is missing in film.conf}" "${SOUND_CATALOG:?SOUND_CATALOG is missing in film.conf}" "${TIMING_LOCK:?TIMING_LOCK is missing in film.conf}"
+    run python3 -I "$MT/sound_mix.py" "$@" --sound-list "$SOUND_LIST" --catalog "$SOUND_CATALOG" --lock "$TIMING_LOCK" --fps "$FPS" --out "$SOUND_DIR" \
+      --timeline "${CUT_DIR:-renders/cut}/timeline.csv" --film-name "${CUT_NAME:-Film}_preview" ;;
+  where) [ -n "${1:-}" ] || { echo "./film where MM:SS|ID, e.g. ./film where 1:23.5 or ./film where S13-06" >&2; exit 2; }
+    python3 -I "$MT/cut.py" where "$1" --timeline "${CUT_DIR:-renders/cut}/timeline.csv" ;;
+  phase)   # choices per process step: show the section once per film, --again repeats it
+    DOC="$PKG/docs/OPTIONS.md"; LOG=docs/PHASES_SHOWN.txt
+    K=""; AGAIN=0; for x in "$@"; do case "$x" in --again) AGAIN=1 ;; *) K="$(printf '%s' "$x" | tr '[:upper:]' '[:lower:]')" ;; esac; done
+    keys() { sed -n 's/^## \([a-z0-9]*\) · \(.*\)/  \1  \2/p' "$DOC" | grep -v '^  always '; }
+    sect() { awk -v k="$1" '/^## /{on=($2==k); if(on){sub(/^## [a-z0-9]+ · /,""); print "### " $0; next}} on' "$DOC"; }
+    if [ -z "$K" ]; then echo "./film phase KEY [--again]"; keys; exit 0; fi
+    if [ "$K" = always ] || ! keys | grep -q "^  $K "; then echo "Unknown step: $K" >&2; keys >&2; exit 2; fi
+    if [ "$AGAIN" = 0 ] && grep -q "^$K " "$LOG" 2>/dev/null; then
+      echo "Already shown on $(grep "^$K " "$LOG" | head -1 | cut -d' ' -f2). Again: ./film phase $K --again"; exit 0; fi
+    { sect "$K"; sect always; } | sed "s|~/repos/<FILM>|$SHOW|g"
+    grep -q "^$K " "$LOG" 2>/dev/null || { mkdir -p docs && echo "$K $(date +%Y-%m-%d)" >> "$LOG"; } ;;
+  d)
+    # Decision log (current + docs/archive/DECISIONS_*.md): ./film d (short list + next ID),
+    # ./film d D042 (whole line), ./film d word (full-text search, case-insensitive)
+    EF="$(ls docs/archive/DECISIONS_*.md 2>/dev/null) docs/DECISIONS.md"
+    if [ $# -ge 1 ] && echo "$1" | grep -qE '^D[0-9]+$'; then grep -h "^| $1 " $EF | cut -c1-900
+    elif [ $# -ge 1 ]; then grep -hi -- "$*" $EF | grep -E '^\| D[0-9]+ ' | cut -c1-300
+    else grep -hE '^\| D[0-9]+ ' $EF | sort -t'|' -k2,2 | awk -F'|' '{gsub(/^ +| +$/,"",$2); gsub(/^ +| +$/,"",$4); print $2 "  " substr($4,1,90); n=substr($2,2)+0; if(n>m)m=n}
+        END{printf "Next free ID: D%03d\n", m+1}'; fi ;;
+  docs-check)
+    # Files that weigh on the context: everything above the limit except archive and images
+    LIM=$(( ${1:-20} * 1024 ))
+    find docs co-director/docs co-director/skills co-director/agents CLAUDE.md HANDOVER.md -name '*.md' -not -path '*/archive/*' 2>/dev/null \
+      | while read -r F; do B=$(wc -c < "$F" | tr -d ' '); [ "$B" -gt "$LIM" ] && echo "$((B/1024)) KB  $F"; done | sort -rn \
+      | { out=$(cat); if [ -n "$out" ]; then echo "$out"; echo "→ shorten, split or archive (WORKING_RULES.md, keeping documents small)"; else echo "All documentation files are below $((LIM/1024)) KB."; fi; } ;;
+  blind)
+    # Only what is seen and heard, names replaced by the glossary; procedure: co-director/docs/CRITIQUE.md
+    SRC="${1:-docs/story/SHOTS.md}"; G=docs/story/BLIND_GLOSSARY.md; mkdir -p renders
+    run python3 -I "$MT/blind_shots.py" "$SRC" $([ -f "$G" ] && echo --glossary "$G") -o renders/blind_input.txt
+    echo "$(grep -c '^S' renders/blind_input.txt) lines → renders/blind_input.txt (check for names and intentions before handing it over)" ;;
+  new-project)
+    # New film from this package: template/ + copy of the package as co-director/ + wrapper ./film, then git init
+    SHORTFILM=0; Z=""; FL=""; ST="voxel"; DIR=""
+    while [ $# -gt 0 ]; do case "$1" in
+      --short) SHORTFILM=1; shift ;;
+      --lang) FL="${2:-}"; shift 2 || { echo "--lang needs a value, e.g. --lang de" >&2; exit 2; } ;;
+      --style) ST="${2:-}"; shift 2 || { echo "--style needs a value: voxel or own" >&2; exit 2; } ;;
+      --director) DIR="${2:-}"; shift 2 || { echo "--director needs a name" >&2; exit 2; } ;;
+      -*) echo "Unknown option: $1" >&2; exit 2 ;;
+      *) Z="$1"; shift ;;
+    esac; done
+    [ -n "$Z" ] || { echo "Target folder missing, e.g. ./film new-project ~/repos/my_first_film --short" >&2; exit 2; }
+    DST="${Z/#\~/$HOME}"; DST="${DST%/}"; case "$DST" in /*) ;; *) DST="$CALLER/$DST" ;; esac
+    NAME="$(basename "$DST")"
+    case "$NAME" in *[!A-Za-z0-9._-]*|.*|"") echo "Folder name may only contain letters, digits, dot, dash and underscore: $NAME" >&2; exit 2 ;; esac
+    [ -e "$DST" ] && { echo "Already exists: $DST" >&2; exit 2; }
+    case "$DST/" in "$PKG"/*) echo "The film folder must be outside the package folder ($PKG)" >&2; exit 2 ;; esac
+    case "$ST" in voxel|own) ;; *) echo "--style: voxel or own, not '$ST'" >&2; exit 2 ;; esac
+    if [ -z "$FL" ] && [ -t 0 ]; then
+      echo "Which language should the film be made in? Claude talks and writes the film documents in it."
+      read -r -p "Language code (en, de, fr, es …) [en]: " FL || FL=""
+    fi
+    FL="${FL:-en}"
+    printf '%s' "$FL" | grep -qE '^[A-Za-z]{2,3}(-[A-Za-z]{2,4})?$' || { echo "Not a language code: $FL (e.g. en, de, pt-BR)" >&2; exit 2; }
+    DIR="$(printf '%s' "$DIR" | tr -d '"$`\\|&')"
+    mkdir -p "$DST/co-director" && cp -R "$PKG/template/." "$DST/" \
+      && (cd "$PKG" && tar cf - --exclude=__pycache__ --exclude=.git --exclude=.claude .) | (cd "$DST/co-director" && tar xf -) || exit 1
+    rm -f "$DST/co-director/CLAUDE.md" "$DST/co-director/film"   # rules and wrapper for working on the package, not for a film
+    chmod +x "$DST/film" "$DST/Start film.command"
+    if [ "$SHORTFILM" = 1 ]; then
+      cp "$DST/short/CLAUDE.md" "$DST/CLAUDE.md" && cp "$DST/short/HANDOVER_START.md" "$DST/HANDOVER_START.md" || exit 1
+      rm -f "$DST"/docs/{ROADMAP.md,CHANGE_LOG.md,CLAUDE_PROJECT.md} "$DST"/docs/story/{STORY.md,SCENES.md,CRITIQUE.md,BLIND_GLOSSARY.md} "$DST/docs/feedback/FINDINGS.md"
+      printf '\n# Short path: one scene, at most 30 s (./film check enforces it)\nSHORT=1\n' >> "$DST/film.conf"
+    fi
+    rm -rf "$DST/short"
+    mkdir -p "$DST"/jobs/{pending,running,done} "$DST/renders" "$DST/scripts/tools" && touch "$DST"/jobs/{pending,running,done}/.gitkeep
+    # style pack: voxel brings its kit and its example scene, "own" keeps the plain Blender example from the template
+    if [ "$ST" = voxel ]; then
+      cp -R "$PKG/styles/voxel/voxelkit" "$DST/scripts/voxelkit" && cp "$PKG/styles/voxel/s00.py" "$DST/scripts/scenes/final/s00.py" || exit 1
+      find "$DST/scripts" -name __pycache__ -type d -prune -exec rm -rf {} +
+    fi
+    ABS="$(cd "$DST" && pwd)"; SHOWDIR="$ABS"
+    case "$ABS" in "$HOME"/*) SHOWDIR="~${ABS#"$HOME"}" ;; esac
+    edit() { local f="$1"; shift; sed -i.bak "$@" "$f" && rm -f "$f.bak"; }
+    edit "$DST/film.conf" -e "s|^PROJECT_NAME=.*|PROJECT_NAME=\"$NAME\"|" -e "s|^PROJECT_DIR=.*|PROJECT_DIR=\"$SHOWDIR\"|" \
+      -e "s|^FILM_LANGUAGE=.*|FILM_LANGUAGE=\"$FL\"|" -e "s|^DIRECTOR=.*|DIRECTOR=\"$DIR\"|" -e "s|^STYLE=.*|STYLE=\"$ST\"|"
+    grep -rl "<FILM>" "$DST" --exclude-dir=co-director | while IFS= read -r f; do
+      edit "$f" -e "s|~/repos/<FILM>|$SHOWDIR|g" -e "s|<FILM>|$NAME|g"; done
+    # Claude Code only finds agents and skills under .claude/: links to the copy inside the project
+    mkdir -p "$DST/.claude/agents" "$DST/.claude/skills"
+    for a in "$DST"/co-director/agents/film-*.md; do ln -s "../../co-director/agents/$(basename "$a")" "$DST/.claude/agents/"; done
+    for s in "$DST"/co-director/skills/*/; do ln -s "../../co-director/skills/$(basename "$s")" "$DST/.claude/skills/"; done
+    sed -e "s|<DATE>|$(date +%Y-%m-%d)|" "$DST/HANDOVER_START.md" > "$DST/HANDOVER.md" && rm -f "$DST/HANDOVER_START.md"
+    VERSION=""; [ -e "$PKG/.git" ] && VERSION="$(git -C "$PKG" log -1 --format=%h 2>/dev/null)"   # only if the package is its own clone
+    (cd "$DST" && git init -q -b main && git add -A && git commit -q -m "Film $NAME created from co-director${VERSION:+ $VERSION}") \
+      || { echo "The folder is there, but the first git commit failed (see above; ./film doctor helps): $DST" >&2; exit 1; }
+    echo "Created: $DST (film language: $FL, style: $ST, co-director copied${VERSION:+ at $VERSION})"
+    echo; echo "Checking that everything is installed:"; (cd "$DST" && FILM_ROOT="$DST" bash "$DST/film" doctor) || true
+    echo; echo "First comes the briefing (docs/BRIEFING.md): just tell Claude what you have in mind. Reference images help (references/)."
+    echo "Next: Claude app → Code tab → Local → open this folder (or: cd $SHOWDIR && claude). Start prompt: $SHOWDIR/README.md" ;;
+  smoke)  BFLAGS=--factory-startup BS="$MT/blender_smoketest.py" QUEUE=1 blender_job smoke ;;
+  wait)
+    TO=170; NAME=""
+    while [ $# -gt 0 ]; do case "$1" in --timeout) TO="$2"; shift 2;; *) NAME="$1"; shift;; esac; done
+    [ "$TO" -gt 170 ] && TO=170
+    if [ -z "$NAME" ]; then NAME="$(ls jobs/pending jobs/running jobs/done 2>/dev/null | grep '\.sh$' | sort | tail -1 | sed 's/\.sh$//')"; fi
+    [ -n "$NAME" ] || { echo "No job found"; exit 2; }
+    n=0
+    while [ ! -f "jobs/done/$NAME.status" ]; do
+      sleep 2; n=$((n+2))
+      if [ "$n" -ge "$TO" ]; then
+        where="waiting"; [ -f "jobs/running/$NAME.sh" ] && where="running"
+        queue_state
+        echo "STILL_OPEN $NAME ($where) after ${n} s; queue: $QSTATE"; exit 3
+      fi
+    done
+    read -r code secs < "jobs/done/$NAME.status"
+    [ "$code" = 0 ] && echo "DONE $NAME in ${secs} s" || echo "ERROR $NAME exit $code after ${secs} s (./film result $NAME)"
+    exit "$code" ;;
+  result)
+    NAME="${1:-$(ls jobs/done 2>/dev/null | grep '\.status$' | sort | tail -1 | sed 's/\.status$//')}"
+    [ -f "jobs/done/$NAME.status" ] || { echo "No result for '$NAME'"; exit 2; }
+    echo "$NAME: exit/seconds = $(cat "jobs/done/$NAME.status")"
+    if grep -qiE 'error|traceback|exception|warn' "jobs/done/$NAME.log"; then
+      grep -iE 'error|traceback|exception|warn' "jobs/done/$NAME.log" | tail -12 | cut -c1-200
+    else
+      tail -5 "jobs/done/$NAME.log" | cut -c1-200
+    fi ;;
+  start)   # one-click start (double-click on "Start film.command"): queue in the background, review tool in the browser
+    cat <<'BANNER'
+============================================================
+ Don't worry: this window is normal. It starts two helpers for your film:
+  1. the render queue (computes images and videos in the background),
+  2. the review tool (the page in the browser where you watch and comment on the film).
+ Only status messages appear here. You do not have to type anything.
+ Please leave the window OPEN while you work (you can move it to the back).
+ To stop: close the window or press Ctrl+C. Your film and your files are kept.
+============================================================
+BANNER
+    mkdir -p "$SCENE_FRAMES_DIR" "$SHEET_DIR"
+    queue_state; QPID=""
+    if [ "$QALIVE" = 1 ]; then echo "Queue is already running ($QSTATE)."
+    else
+      mkdir -p jobs/done; bash "$MT/render_queue.sh" >> jobs/done/_queue.log 2>&1 & QPID=$!
+      echo "Queue started (log: jobs/done/_queue.log)."
+      trap '[ -n "$QPID" ] && kill "$QPID" 2>/dev/null; echo; echo "Review and queue stopped."; exit 0' INT TERM HUP EXIT
+    fi
+    # Is the tool of this film already running (default port)? Then just open the browser.
+    URL="http://127.0.0.1:${REVIEW_PORT:-8765}/"
+    if python3 -I -c 'import json,sys,urllib.request as u; d=json.load(u.build_opener(u.ProxyHandler({})).open(sys.argv[1]+"api/scan",timeout=2)); import os; sys.exit(d["default"]!=os.path.abspath(sys.argv[2]))' "$URL" "$SCENE_FRAMES_DIR" 2>/dev/null; then
+      echo "The review tool is already running: $URL"; command -v open >/dev/null && open "$URL"
+      [ -z "$QPID" ] && exit 0
+      echo "Leave this window open while rendering. To stop: Ctrl+C or close the window."; wait "$QPID"
+    else
+      echo "Leave this window open. To stop: Ctrl+C or close the window (ends the review tool and the queue started here)."
+      python3 -I "$MT/review.py" serve "$SCENE_FRAMES_DIR" --sheets "$SHEET_DIR" --renders "$RENDERS_DIR" "${SOUNDARGS[@]}" --fps "$FPS" --jobs jobs --shots "$SHOTS_CSV" --port "${REVIEW_PORT:-8765}"
+    fi ;;
+  queue-status) queue_state; echo "Queue: $QSTATE"; exit $((1 - QALIVE)) ;;
+  queue)  exec bash "$MT/render_queue.sh" "$@" ;;
+  backup) exec bash "$MT/backup.sh" ;;
+  *) echo "Unknown command: $CMD (./film help)" >&2; exit 2 ;;
+esac

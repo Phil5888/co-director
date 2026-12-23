@@ -1,0 +1,27 @@
+# Your film
+
+This is your film folder. You do **not need to program, read code or operate Blender**.
+Full guide (installation, flow, help): [co-director/README.md](co-director/README.md)
+
+## How to start
+1. Claude app, tab **Code**, at the input field choose **Local** and this folder. In the terminal you can also run `claude` in this folder.
+2. Copy the start prompt, complete the last line, send it. You may write in your own language.
+```text
+I want to make a short animated film. I cannot program and I do not know Blender.
+Read HANDOVER.md and CLAUDE.md and start with the briefing.
+Lead me step by step: one question at a time, explain technical terms, run commands yourself.
+When I should look at or approve something, open the picture or video for me and tell me what I can answer.
+
+My idea: <tell in a few sentences what you want to see>
+```
+To continue later: "Read HANDOVER.md and carry on."
+
+## Where things are
+| Path | Content |
+|---|---|
+| `docs/BRIEFING.md` | your plan on one page |
+| `references/` | models (pictures, links), optional |
+| `renders/sheets/` | overview pictures to look at |
+| `renders/final/` | the finished film |
+| `Start film.command` | double-click: watch and comment the film in the browser |
+| `HANDOVER.md`, `CLAUDE.md` | state and rules for Claude |

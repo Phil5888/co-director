@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listen to sounds</title>
+<style>
+:root { --bg:#191919; --panel:#222; --line:#383838; --text:#e6e6e6; --dim:#a0a0a0; --pin:#ffb02e; --done:#6fbf73; --ready:#62b0ff; --blocked:#ff6b5e; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, sans-serif; }
+header { position:sticky; top:0; z-index:2; display:flex; gap:12px; align-items:center; padding:8px 16px; border-bottom:1px solid var(--line); background:var(--bg); }
+#message { color:var(--pin); }
+main { max-width:1000px; margin:0 auto; padding:8px 16px 40px; }
+h2 { font-size:13px; color:var(--dim); font-weight:600; margin:22px 0 6px; }
+.sound { display:grid; grid-template-columns:200px 1fr 300px; gap:4px 14px; padding:10px; border:1px solid var(--line); border-radius:6px; margin-bottom:8px; background:var(--panel); }
+.sound.open { border-color:var(--pin); }
+.name { font-weight:600; overflow-wrap:anywhere; }
+.meta, .hint { color:var(--dim); font-size:12px; }
+audio { width:100%; height:32px; }
+.comments { grid-column:1 / -1; }
+.comment { margin:4px 0; }
+.comment.done { color:var(--dim); }
+.comment .answer { color:var(--done); }
+.row { display:flex; gap:6px; }
+input, button { font:inherit; color:inherit; background:#2e2e2e; border:1px solid var(--line); border-radius:5px; padding:4px 10px; }
+input { flex:1; }
+button { cursor:pointer; }
+button:hover { background:#3a3a3a; }
+</style>
+</head>
+<body>
+<header><strong>Listen to sounds</strong><span class="hint">Every sound as it is used in the film (before mixing). If one does not fit: write a comment, Enter.</span>
+  <span id="message" role="status"></span></header>
+<main id="list"></main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const LAYER = {ambience:'Ambience (background of a place)', effect:'Sound effects', voice:'Voices', music:'Music'};
+const STATE = {open:'open', implemented:'implemented', blocked:'waiting for your decision', done:'done'};
+let soundDir = '', project = '';
+async function api(path, body) {
+  const r = await fetch(path, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {})
+    .catch(() => { throw new Error('No connection: is ./film review still running?'); });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || 'Error ' + r.status);
+  return data;
+}
+function entry(k) {
+  const comments = el('div', {className:'comments'});
+  const drawComments = () => comments.replaceChildren(...k.comments.map(c => el('div', {className:'comment ' + c.status},
+    el('span', {className:'meta', textContent:`${c.id} · ${STATE[c.status]}: `}), c.text, ...(c.answer ? [el('span', {className:'answer', textContent:' → ' + c.answer})] : []))));
+  drawComments();
+  const input = el('input', {placeholder:'e.g. "too shrill", "sounds like metal, should be wood"', 'aria-label':'Comment on ' + k.name});
+  const send = async () => {
+    const text = input.value.trim();
+    if (!text) return;
+    try {
+      const c = await api('/api/add', {root:soundDir, scene:k.name, text, x:50, y:50, frame:1, time_s:0, image:null, version:k.version});
+      k.comments.push(c); input.value = ''; drawComments(); box.classList.add('open'); $('message').textContent = `${c.id} saved`;
+    } catch (e) { $('message').textContent = e.message; }
+  };
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); } });
+  const player = el('audio', {controls:true, preload:'none', src:'/media?' + new URLSearchParams({root:project, file:k.file, v:k.version})});
+  player.addEventListener('play', () => document.querySelectorAll('audio').forEach(a => { if (a !== player) a.pause(); }));
+  const uses = k.uses.length ? `in ${k.uses.length} shots: ${k.uses.slice(0, 6).join(', ')}${k.uses.length > 6 ? ' …' : ''}` : 'not in the sound list yet';
+  const box = el('div', {className:'sound' + (k.comments.some(c => c.status === 'open') ? ' open' : '')},
+    el('div', {}, el('div', {className:'name', textContent:k.name}), el('div', {className:'meta', textContent:uses})),
+    el('div', {}, el('div', {textContent:k.text}), el('div', {className:'meta', textContent:`${k.source} · ${k.license}`})),
+    el('div', {}, player, el('div', {className:'row'}, input, el('button', {textContent:'Save', onclick:send}))),
+    comments);
+  return box;
+}
+(async () => {
+  try {
+    const data = await api('/api/sounds');
+    soundDir = data.sound_dir; project = data.project;
+    if (!soundDir) $('message').textContent = 'No sound folder given: comments do not work.';
+    const groups = {};
+    for (const k of data.sounds) (groups[k.layer] ||= []).push(k);
+    $('list').replaceChildren(...Object.entries(groups).flatMap(([layer, list]) => [el('h2', {textContent:`${LAYER[layer] || layer} (${list.length})`}), ...list.map(entry)]));
+    if (!data.sounds.length) $('list').textContent = 'No sounds with a file in the catalog.';
+  } catch (e) { $('message').textContent = e.message; }
+})();
+</script>
+</body>
+</html>

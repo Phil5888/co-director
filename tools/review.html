@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Film review</title>
+<style>
+:root { --bg:#191919; --panel:#222; --line:#383838; --text:#e6e6e6; --dim:#a0a0a0; --pin:#ffb02e; --done:#6fbf73; --wait:#9aa7b5; --ready:#62b0ff; --blocked:#ff6b5e; --corr:#c792ea; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin:0; height:100vh; display:grid; grid-template:auto auto 1fr / 190px 1fr 310px; background:var(--bg); color:var(--text);
+  font:14px/1.45 system-ui, sans-serif; overflow:hidden; }
+button, textarea, input { font:inherit; color:inherit; background:#2e2e2e; border:1px solid var(--line); border-radius:5px; padding:4px 10px; }
+button { cursor:pointer; }
+button:hover { background:#3a3a3a; }
+:focus-visible { outline:2px solid var(--pin); outline-offset:1px; }
+header { grid-column:1 / -1; display:flex; gap:10px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--line); }
+#path { color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+#message { color:var(--pin); }
+#queue { grid-column:1 / -1; position:relative; padding:5px 12px; border-bottom:1px solid var(--line); background:#1f1f1f; font-size:13px; cursor:pointer; }
+#queue .line { display:flex; gap:12px; align-items:center; }
+#queue .dot { width:9px; height:9px; border-radius:50%; background:var(--blocked); flex:none; }
+#queue.alive .dot { background:var(--done); }
+#queue .bar { display:inline-block; vertical-align:middle; width:220px; height:8px; border-radius:4px; background:#333; overflow:hidden; flex:none; }
+#queue .bar i { display:block; height:100%; background:var(--ready); width:0; transition:width .5s; }
+#queue .bar.unknown i { background:var(--wait); }
+#queue .dim { color:var(--dim); }
+#queue ul { margin:6px 0 2px 21px; padding:0; list-style:none; }
+#queue .bad { color:var(--blocked); }
+nav, aside { overflow-y:auto; background:var(--panel); min-height:0; }
+nav { border-right:1px solid var(--line); padding:6px; }
+nav button { display:flex; width:100%; justify-content:space-between; background:none; border-color:transparent; text-align:left; }
+nav h2 { font-size:12px; font-weight:600; color:var(--dim); margin:14px 10px 4px; }
+nav button span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+nav .hint { margin:0; }
+nav button:hover { background:#2e2e2e; }
+nav button[aria-current=true] { background:#3d3d3d; }
+.count { color:var(--pin); }
+.count.done { color:var(--done); }
+.count.ready { color:var(--ready); }
+.count.waiting { color:var(--wait); }
+.count.blocked { color:var(--blocked); }
+.count.corr { color:var(--corr); }
+#corr { border:1px solid var(--corr); border-radius:6px; padding:8px; margin-top:8px; }
+#corr p { margin:0 0 6px; white-space:pre-wrap; overflow-wrap:anywhere; }
+#corr.stale { border-style:dashed; }
+aside { border-left:1px solid var(--line); padding:10px; }
+main { display:flex; flex-direction:column; min-width:0; min-height:0; }
+#area { flex:1; min-height:0; position:relative; overflow:auto; }
+#stage { position:absolute; cursor:crosshair; }
+#stage img, #stage video { position:absolute; inset:0; width:100%; height:100%; display:block; }
+#other { position:absolute; margin:0; }
+#other video { width:100%; height:100%; display:block; }
+#other figcaption { position:absolute; left:6px; top:6px; background:#000b; padding:1px 8px; border-radius:4px; font-size:12px; }
+select { font:inherit; color:inherit; background:#2e2e2e; border:1px solid var(--line); border-radius:5px; padding:4px; max-width:180px; }
+#empty { position:absolute; inset:0; display:grid; place-content:center; text-align:center; color:var(--dim); padding:20px; }
+.pin { position:absolute; width:24px; height:24px; margin:-12px 0 0 -12px; padding:0; border-radius:50%; background:var(--pin); color:#1a1a1a;
+  border:2px solid #1a1a1a; font-size:12px; font-weight:600; line-height:1; }
+#cell { position:absolute; outline:3px solid var(--pin); outline-offset:-3px; pointer-events:none; }
+.pin:hover { background:#ffc766; }
+.pin.done { background:var(--done); }
+.pin.waiting { background:var(--wait); }
+.pin.ready { background:var(--ready); }
+.pin.blocked { background:var(--blocked); }
+#editor { position:absolute; width:270px; background:var(--panel); border:1px solid var(--pin); border-radius:6px; padding:8px; z-index:5; cursor:default; }
+textarea { width:100%; min-height:70px; resize:vertical; display:block; margin-bottom:6px; }
+.row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+#controls { padding:8px 12px 10px; border-top:1px solid var(--line); }
+#track { position:relative; height:30px; margin-bottom:6px; }
+#track input { position:absolute; left:0; right:0; top:12px; width:100%; margin:0; padding:0; accent-color:var(--pin); }
+.mark { position:absolute; top:0; width:8px; height:8px; margin-left:-4px; padding:0; border-radius:50%; background:var(--pin); border:0; }
+.mark.done { background:var(--done); }
+.mark.waiting { background:var(--wait); }
+.mark.ready { background:var(--ready); }
+.mark.blocked { background:var(--blocked); }
+.span { position:absolute; top:10px; height:20px; background:#62b0ff33; border-left:2px solid var(--ready); border-right:2px solid var(--ready); pointer-events:none; }
+.span.draft { background:#ffb02e33; border-color:var(--pin); }
+#sound[aria-pressed=true] { border-color:var(--ready); color:var(--ready); }
+#spanBtn[aria-pressed=true] { border-color:var(--pin); color:var(--pin); }
+.cut { position:absolute; top:10px; width:1px; height:20px; background:#777; pointer-events:none; }
+#info { margin-left:auto; font-variant-numeric:tabular-nums; }
+.hint { color:var(--dim); font-size:12px; margin-top:6px; }
+.card { border:1px solid var(--line); border-radius:6px; padding:8px; margin-top:8px; }
+.card.here { border-color:var(--pin); }
+.card p { margin:4px 0 8px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.card.done p { color:var(--dim); }
+.card .meta { color:var(--dim); font-size:12px; }
+.card .answer { color:var(--done); }
+.card button { padding:2px 8px; font-size:12px; }
+dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:8px; width:min(600px, 92vw); }
+dialog::backdrop { background:#000a; }
+#dirPath { width:100%; margin-bottom:8px; }
+#dirs { height:320px; overflow-y:auto; border:1px solid var(--line); margin-bottom:10px; }
+#dirs button { display:block; width:100%; text-align:left; border:0; border-radius:0; background:none; }
+#dirs button:hover { background:#333; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <button id="back" hidden>← To sheet</button>
+  <button id="choose">Choose folder</button>
+  <span id="path"></span>
+  <span id="message" role="status"></span>
+  <a id="soundsLink" href="/sounds" target="_blank" hidden><button tabindex="-1">Listen to sounds</button></a>
+  <button id="refresh" title="Key R">Reload</button>
+</header>
+<div id="queue" role="status" title="Click: details"><div class="line"><span class="dot"></span><span id="qtext">Queue: loading …</span></div><div id="qdetail" hidden></div></div>
+<nav id="scenes" aria-label="Scenes"></nav>
+<main>
+  <div id="area">
+    <div id="stage" hidden>
+      <video id="video" muted playsinline preload="auto"></video>
+      <audio id="audio" preload="auto"></audio>
+      <img id="image" alt="">
+      <div id="cell" hidden></div>
+      <div id="pins"></div>
+      <div id="editor" hidden>
+        <textarea id="text" aria-label="Comment" placeholder="What should be different here?"></textarea>
+        <div class="row"><button id="save">Save</button><button id="cancel">Cancel</button><span class="hint">Enter saves</span></div>
+      </div>
+    </div>
+    <figure id="other" hidden><video id="video2" muted playsinline preload="auto"></video><figcaption id="otherName"></figcaption></figure>
+    <div id="empty" hidden></div>
+  </div>
+  <div id="controls">
+    <div id="track"><input id="seek" type="range" min="0" value="0" aria-label="Frame"><div id="marks"></div></div>
+    <div class="row">
+      <button id="play">Play</button>
+      <button id="sound" title="Key T: sound track on/off (the rough mix from ./film sound-mix)" aria-pressed="false" hidden>♪ Sound</button>
+      <button id="spanBtn" title="Key S: set the start of a time span; the next comment applies from there to the current frame" aria-pressed="false">Span from here</button>
+      <label><input id="chain" type="checkbox"> All scenes back to back</label>
+      <select id="compare" aria-label="Compare with"></select>
+      <button id="zoomOut" aria-label="Smaller">−</button><span id="zoomInfo">100 %</span><button id="zoomIn" aria-label="Larger">+</button>
+      <span id="info"></span>
+    </div>
+    <div class="hint" id="sheetHint" hidden>Click on a tile opens the single frame · Shift + click: comment on the sheet</div>
+    <div class="hint" id="keys">← → frame · Shift + ← → 12 frames · ↑ ↓ shot · Page ↑ ↓ scene · Space play · T sound · S span from here · + − 0 zoom · click in the picture: comment</div>
+  </div>
+</main>
+<aside>
+  <div class="row"><strong id="title"></strong><label style="margin-left:auto" title="Show ticked-off comments (“Good”) in list, picture and timeline. Without the tick they are only hidden, not deleted."><input id="showDone" type="checkbox" checked> Show done</label></div>
+  <div id="corr" hidden><p id="corrText"></p><button id="corrEnd">Remove marker</button></div>
+  <button id="reviewed" style="width:100%;margin-top:8px"></button>
+  <div id="comments"></div>
+</aside>
+<dialog id="picker">
+  <form id="dirForm"><input id="dirPath" aria-label="Path" spellcheck="false"></form>
+  <div id="dirs"></div>
+  <div class="row"><button id="dirOpen">Open this folder</button><button id="dirDefault">Default folder</button><button id="dirClose">Cancel</button></div>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const video = $('video'), video2 = $('video2'), image = $('image'), stage = $('stage');
+let root = localStorage.getItem('review.root') || '', defaultRoot = '', fps = 24, scenes = [], sheets = [], folders = [], videos = [], scene = null, zoom = 1;
+let index = 0, playing = false, draft = null, loadToken = 0, imageTimer = null, corr = {};
+/* Sound: the sound track runs next to the muted video and is kept in step; span = start of a time span for the next comment. */
+const audio = $('audio');
+let soundOn = localStorage.getItem('review.sound') !== '0', spanFrom = null, playUntil = null;
+
+function say(text) { $('message').textContent = text || corrNote(scene); }   // without a message of its own this shows the correction state
+/* "Being fixed" marker (./film correction-start): a session is working on the scene right now; variants (S03_fog) inherit it. */
+const corrOf = s => s && (corr[s.name] || corr[s.name.split('_')[0]]);
+const clock = ts => new Date(ts * 1000).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+function corrNote(s) {
+  const m = corrOf(s);
+  if (!m) return '';
+  return m.stale ? `${s.name}: "being fixed" marker not renewed for ${dur(m.idle_s)}, probably stale (remove it on the right).`
+    : `${s.name} is being fixed right now (since ${clock(m.since_ts)}): ${m.text}`;
+}
+async function api(path, body) {
+  const r = await fetch(path, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {})
+    .catch(() => { throw new Error('No connection: is ./film review still running in the terminal?'); });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || 'Error ' + r.status);
+  return data;
+}
+const media = file => '/media?' + new URLSearchParams({root:scene.root, file, v:scene.version});
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const frameCount = () => scene.frames.length || Math.max(1, Math.round((video.duration || 0) * fps));
+const all = () => [...scenes, ...sheets];
+const frameNo = i => scene.frames[i]?.n ?? i + 1;
+const indexOf = c => { const i = scene.frames.findIndex(f => f.n === c.frame); return i >= 0 ? i : Math.min(c.frame - 1, frameCount() - 1); };
+
+async function scan(keep) {
+  try {
+    say('Loading …');
+    const data = await api('/api/scan?' + new URLSearchParams({root}));
+    root = data.root; defaultRoot = data.default; fps = data.fps; scenes = data.scenes; $('soundsLink').hidden = !data.has_sounds;
+    if (data.root === data.default) corr = Object.fromEntries(scenes.filter(s => s.correction).map(s => [s.name, s.correction])); sheets = data.sheets; folders = data.folders; videos = data.videos;
+    localStorage.setItem('review.root', root === defaultRoot ? '' : root);
+    $('path').textContent = root;
+    const at = index, same = keep && scene && all().find(s => s.name === scene.name && s.root === scene.root);
+    const before = scene?.version;
+    select(same || all()[0] || null, same ? at : 0);
+    say(keep ? 'Reloaded, ' + new Date().toLocaleTimeString('en-GB') + (same && same.version !== before ? ', new version' : '') : '');
+  } catch (e) {
+    if (root && !keep) { root = ''; localStorage.removeItem('review.root'); await scan(); say(e.message + ' – opened the default folder.'); }
+    else say(e.message);
+  }
+}
+
+function select(s, at = 0, play = false) {
+  stop(false); closeEditor();
+  if (scene?.name !== s?.name || scene?.root !== s?.root) zoom = 1;
+  scene = s;
+  say('');
+  stage.hidden = !s; $('empty').hidden = !!s;
+  if (!s) { $('empty').textContent = 'No videos or image sequences in this folder.'; $('title').textContent = $('reviewed').textContent = ''; $('info').textContent = '';
+    $('comments').replaceChildren(); $('marks').replaceChildren(); drawScenes(); return; }
+  index = at;
+  image.removeAttribute('src');
+  if (s.video) video.src = media(s.video); else video.removeAttribute('src');
+  video.load();
+  if (s.audio) audio.src = '/media?' + new URLSearchParams({root:s.audio.root, file:s.audio.file, v:s.audio.version}); else audio.removeAttribute('src');
+  audio.load();
+  spanFrom = null; playUntil = null; drawSound();
+  $('cell').hidden = true;
+  $('sheetHint').hidden = !s.cells?.length; $('keys').hidden = !!s.cells?.length;
+  $('back').hidden = !sheetBack || s.name === sheetBack.name;
+  fillCompare(); drawScenes(); drawComments(); drawMarks();
+  show(at);
+  if (play) start();
+}
+
+/* open → implemented (waiting for the render) → ready (render is newer than the fix) → done */
+const state = (c, s) => c.status !== 'implemented' ? c.status : s.version > c.implemented_at ? 'ready' : 'waiting';
+const STATE = {open:'open', waiting:'implemented, waiting for render', ready:'please check', blocked:'waiting for your decision', done:'done'};
+function drawScenes() {
+  const entry = s => {
+    const open = s.comments.filter(c => c.status === 'open').length;
+    const b = el('button', {onclick:() => select(s)}, el('span', {textContent:s.name, title:s.name}));
+    const badge = el('span');
+    if (open) badge.append(el('span', {className:'count', textContent:open, title:open + ' open comments'}));
+    const count = name => s.comments.filter(c => state(c, s) === name).length, ready = count('ready'), waiting = count('waiting'), blocked = count('blocked');
+    if (blocked) badge.append(el('span', {className:'count blocked', textContent:` ${blocked} ?`, title:'waiting for your decision'}));
+    if (ready) badge.append(el('span', {className:'count ready', textContent:` ${ready} check`, title:'the fix has been rendered'}));
+    if (waiting) badge.append(el('span', {className:'count waiting', textContent:` ${waiting} …`, title:'implemented, waiting for render'}));
+    if (s.fresh && !ready) badge.append(el('span', {className:'count ready', textContent:' new', title:'Rendered again since you last reviewed it'}));
+    if (s.reviewed) badge.append(el('span', {className:'count done', textContent:' ✓', title:'This version is reviewed'}));
+    const m = corrOf(s);
+    if (m) badge.append(el('span', {className:'count corr', textContent:m.stale ? ' ✎ stale?' : ' ✎ being fixed', title:corrNote(s)}));
+    b.append(badge);
+    b.setAttribute('aria-current', s === scene);
+    return b;
+  };
+  const seen = scenes.filter(s => s.reviewed).length;
+  $('scenes').replaceChildren(el('h2', {textContent:`${seen} of ${scenes.length} reviewed`}), ...scenes.map(entry), ...(sheets.length ? [el('h2', {textContent:'Contact sheets'}), ...sheets.map(entry)] : []),
+    ...(folders.length ? [el('h2', {textContent:'Folders'}), ...[{path:defaultRoot, label:'Scenes and sheets', count:''}, ...folders].map(f => {
+      const b = el('button', {onclick:() => openRoot(f.path), title:f.path}, el('span', {textContent:f.label}), el('span', {className:'hint', textContent:f.count}));
+      b.setAttribute('aria-current', f.path === root);
+      return b;
+    })] : []));
+  $('scenes').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
+}
+
+/* Display: the video while playing, the single frame when stopped (frame accurate); without an image sequence the video itself stands. */
+function show(i) {
+  index = Math.max(0, Math.min(frameCount() - 1, i));
+  const f = scene.frames[index], token = ++loadToken;
+  if (f) {
+    const next = new Image();
+    next.src = media(f.file);
+    next.decode().then(() => { if (token === loadToken) { image.src = next.src; image.hidden = playing && !!scene.video; fit(); } })
+      .catch(() => { if (token === loadToken) say(corrOf(scene) ? '' : 'Frame missing, probably rendered again: press "Reload".'); });
+    for (const k of [1, 2, 3, -1]) if (scene.frames[index + k]) new Image().src = media(scene.frames[index + k].file);
+  } else {
+    image.hidden = true;
+    if (video.readyState) video.currentTime = (index + .5) / fps;
+  }
+  status();
+}
+function status() {
+  const f = scene.frames[index];
+  $('seek').max = frameCount() - 1; $('seek').value = index;
+  $('info').textContent = (f?.shot ? `${f.shot} +${f.sec.toFixed(2)} s · ` : '') + `${scene.name} ${(index / fps).toFixed(2)} s · frame ${frameNo(index)} of ${frameCount()}`;
+  drawPins(); syncOther();
+  if (spanFrom != null && !playing) drawMarks();
+  document.querySelectorAll('.card').forEach(c => c.classList.toggle('here', +c.dataset.frame === frameNo(index)));
+}
+function fit() {
+  const w = image.naturalWidth || video.videoWidth || 16, h = image.naturalHeight || video.videoHeight || 9, a = $('area');
+  const two = !$('other').hidden, gap = two ? 6 : 0;
+  const k = Math.min((a.offsetWidth - gap) / (two ? 2 : 1) / w, a.offsetHeight / h) * zoom;
+  const left = Math.max(0, (a.offsetWidth - w * k * (two ? 2 : 1) - gap) / 2);
+  Object.assign($('other').style, {width:w * k + 'px', height:h * k + 'px', left:left + 'px', top:Math.max(0, (a.offsetHeight - h * k) / 2) + 'px'});
+  Object.assign(stage.style, {width:w * k + 'px', height:h * k + 'px', left:left + (two ? w * k + gap : 0) + 'px', top:Math.max(0, (a.offsetHeight - h * k) / 2) + 'px'});
+  $('zoomInfo').textContent = Math.round(zoom * 100) + ' %';
+}
+function setZoom(z) {   // the centre of the picture stays put
+  const a = $('area'), w = stage.offsetWidth, h = stage.offsetHeight;
+  const cx = (a.scrollLeft + a.clientWidth / 2 - stage.offsetLeft) / w, cy = (a.scrollTop + a.clientHeight / 2 - stage.offsetTop) / h;
+  zoom = Math.max(1, Math.min(8, z)); fit();
+  a.scrollLeft = cx * stage.offsetWidth + stage.offsetLeft - a.clientWidth / 2; a.scrollTop = cy * stage.offsetHeight + stage.offsetTop - a.clientHeight / 2;
+}
+new ResizeObserver(() => fit()).observe($('area'));
+
+/* Compare: another version of the same scene on the left, the current one on the right; comments go on the right. */
+const base = name => name.split('_')[0];
+function fillCompare() {
+  const list = scene ? videos.filter(v => base(v.name) === base(scene.name) && v.version !== scene.version).sort((a, b) => b.version - a.version) : [];
+  $('compare').replaceChildren(el('option', {value:'', textContent:'Compare with …'}), ...list.map(v => el('option', {value:v.file,
+    textContent:`${v.name} (${new Date(v.version * 1000).toLocaleString('en-GB', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})})`, title:v.file})));
+  $('compare').hidden = !list.length;
+  setCompare('');
+}
+function setCompare(file) {
+  const v = videos.find(o => o.file === file), was = !$('other').hidden;
+  $('other').hidden = !v; video2.pause();
+  if (v) { $('otherName').textContent = v.name; video2.src = '/media?' + new URLSearchParams({root:v.root, file:v.file, v:v.version}); }
+  else if (was) { video2.removeAttribute('src'); video2.load(); }
+  fit();
+}
+function syncOther() {
+  if ($('other').hidden || !video2.readyState) return;
+  const t = Math.min((index + .5) / fps, video2.duration - .5 / fps);
+  if (!playing) { video2.pause(); if (Math.abs(video2.currentTime - t) > .2 / fps) video2.currentTime = t; return; }
+  if (Math.abs(video2.currentTime - t) > 3 / fps) video2.currentTime = t;
+  if (video2.paused && t < video2.duration - 1 / fps) video2.play().catch(() => {});
+}
+function start() {
+  if (!scene || (!scene.video && scene.frames.length < 2)) return;
+  closeEditor();
+  if (index >= frameCount() - 1) index = 0;
+  playing = true; $('play').textContent = 'Pause'; drawPins();
+  if (scene.video) {
+    const current = scene;
+    const go = () => {
+      if (!playing || scene !== current) return;
+      video.currentTime = (index + .5) / fps;
+      video.play().then(() => { if (playing) { loadToken++; image.hidden = true; startSound(); } }).catch(e => { if (e.name !== 'AbortError') { stop(); say('The video cannot be played.'); } });
+    };
+    if (video.readyState >= 1) go(); else video.addEventListener('loadedmetadata', go, {once:true});
+  } else {
+    const t0 = performance.now() - index / fps * 1000;
+    const tick = () => {
+      const i = Math.floor((performance.now() - t0) / 1000 * fps);
+      if (i >= frameCount()) return ended();
+      if (i !== index) show(i);
+      imageTimer = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+}
+function stop(render = true) {
+  const was = playing;
+  if (was && scene?.video && (!video.paused || video.ended)) index = Math.min(frameCount() - 1, Math.floor(video.currentTime * fps + .01));   // exactly the visible frame
+  playing = false; playUntil = null; cancelAnimationFrame(imageTimer); video.pause(); video2.pause(); audio.pause(); $('play').textContent = 'Play';
+  if (was && render && scene) show(index);
+}
+/* Play through without variants: S03_fog is skipped if S03 exists. */
+const chainList = () => scenes.filter(s => !scenes.some(o => o !== s && s.name.startsWith(o.name + '_')));
+function ended() {
+  const list = chainList(), next = list[list.indexOf(scene) + 1];
+  if ($('chain').checked && list.includes(scene) && next) return select(next, 0, true);
+  index = frameCount() - 1; stop();
+}
+video.addEventListener('ended', () => { if (playing) ended(); });
+video.addEventListener('error', () => { if (scene?.video && video.getAttribute('src')) { if (playing) stop(); say(corrOf(scene) ? '' : 'Video missing, probably rendered again: press "Reload".'); } });
+video.addEventListener('loadedmetadata', () => { if (!scene) return; fit(); drawMarks(); if (!playing) { if (scene.frames.length) status(); else show(index); } });
+function follow(_, meta) {
+  if (playing && scene?.video && !video.seeking) {
+    index = Math.max(0, Math.min(frameCount() - 1, Math.round(meta.mediaTime * fps))); status();
+    syncSound(meta.mediaTime);
+    if (playUntil != null && index >= playUntil) stop();
+  }
+  video.requestVideoFrameCallback(follow);
+}
+if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(follow);
+else video.addEventListener('timeupdate', () => { if (playing) { index = Math.min(frameCount() - 1, Math.floor(video.currentTime * fps + .01)); status(); syncSound(video.currentTime);
+  if (playUntil != null && index >= playUntil) stop(); } });
+function startSound() {
+  if (!soundOn || !scene?.audio || !playing) return;
+  if (audio.readyState < 1) return audio.addEventListener('loadedmetadata', startSound, {once:true});
+  audio.currentTime = video.currentTime;
+  audio.play().catch(e => { if (e.name !== 'AbortError') say('The sound cannot be played: press "♪ Sound" once.'); });
+}
+function syncSound(t) {   /* follow up when the sound track is more than 2 frames off the picture */
+  if (!soundOn || !scene?.audio || audio.paused || audio.seeking) return;
+  if (t >= audio.duration) return audio.pause();
+  if (Math.abs(audio.currentTime - t) > 2 / fps) audio.currentTime = t;
+}
+function drawSound() {
+  const has = !!scene?.audio;
+  $('sound').hidden = !has;
+  $('sound').setAttribute('aria-pressed', has && soundOn);
+  $('sound').textContent = soundOn ? '♪ Sound on' : '♪ Sound off';
+  $('spanBtn').setAttribute('aria-pressed', spanFrom != null);
+  $('spanBtn').textContent = spanFrom != null ? `Span from ${(spanFrom / fps).toFixed(2)} s (cancel)` : 'Span from here';
+}
+function toggleSound() {
+  soundOn = !soundOn; localStorage.setItem('review.sound', soundOn ? '1' : '0'); drawSound();
+  if (!soundOn) audio.pause(); else if (playing) startSound();
+}
+function toggleSpan() {
+  if (!scene) return;
+  spanFrom = spanFrom == null ? index : null; drawSound(); drawMarks();
+  say(spanFrom != null ? 'The span starts here. Play or go to its end, then click in the picture and comment.' : '');
+}
+const spanOf = () => spanFrom == null || spanFrom === index ? null : [Math.min(spanFrom, index), Math.max(spanFrom, index)];
+function playSpan(c) {
+  closeEditor(); stop(false);
+  const a = c.span, i0 = scene.frames.findIndex(f => f.n === a.from_frame), i1 = scene.frames.findIndex(f => f.n === a.to_frame);
+  show(Math.max(0, (i0 >= 0 ? i0 : a.from_frame - 1) - Math.round(fps / 2)));    /* half a second of run-up */
+  start(); playUntil = (i1 >= 0 ? i1 : a.to_frame - 1) + Math.round(fps / 2);
+}
+
+function step(n) { if (!scene) return; stop(false); show(index + n); }
+function stepShot(dir) {
+  if (!scene?.frames.length) return;
+  stop(false);
+  const starts = scene.frames.map((f, i) => i).filter(i => !i || scene.frames[i].shot !== scene.frames[i - 1].shot);
+  const to = dir > 0 ? starts.find(i => i > index) : starts.filter(i => i < index).pop();
+  show(to ?? index);
+}
+function stepScene(dir) { const s = all()[all().indexOf(scene) + dir]; if (s) select(s); }
+
+/* Comments */
+const visible = () => scene.comments.filter(c => $('showDone').checked || c.status !== 'done');
+const label = c => c.id.split('-K').pop();
+function drawPins() {
+  $('pins').replaceChildren(...(playing ? [] : visible().filter(c => c.frame === frameNo(index))).map(c => {
+    const b = el('button', {className:'pin ' + state(c, scene), textContent:label(c), title:c.text, onclick:e => { e.stopPropagation(); document.getElementById(c.id)?.scrollIntoView({block:'nearest'}); }});
+    b.style.left = c.x + '%'; b.style.top = c.y + '%';
+    return b;
+  }));
+}
+function drawMarks() {
+  const max = Math.max(1, frameCount() - 1), pos = i => `calc(8px + (100% - 16px) * ${i / max})`, out = [];
+  scene.frames.forEach((f, i) => { if (i && f.shot !== scene.frames[i - 1].shot) { const d = el('div', {className:'cut'}); d.style.left = pos(i); out.push(d); } });
+  for (const c of visible().filter(c => c.span)) {
+    const d = el('div', {className:'span'}), i0 = c.span.from_frame - 1, i1 = c.span.to_frame - 1;
+    d.style.left = pos(i0); d.style.width = `calc((100% - 16px) * ${(i1 - i0) / max})`; out.push(d);
+  }
+  const sp = spanFrom != null ? [Math.min(spanFrom, index), Math.max(spanFrom, index)] : null;
+  if (sp) { const d = el('div', {className:'span draft', id:'spanDraft'}); d.style.left = pos(sp[0]); d.style.width = `calc((100% - 16px) * ${(sp[1] - sp[0]) / max})`; out.push(d); }
+  for (const c of visible()) {
+    const b = el('button', {className:'mark ' + state(c, scene), title:c.id + ': ' + c.text, onclick:() => jump(c)});
+    b.style.left = pos(indexOf(c)); out.push(b);
+  }
+  $('marks').replaceChildren(...out);
+}
+function drawComments() {
+  $('title').textContent = scene.name;
+  const m = corrOf(scene);
+  $('corr').hidden = !m; $('corr').classList.toggle('stale', !!m?.stale);
+  if (m) $('corrText').textContent = (m.stale ? `Stale? Not renewed for ${dur(m.idle_s)}.\n` : `Being fixed since ${clock(m.since_ts)} (${dur(m.age_s)}).\n`) + m.text;
+  $('reviewed').textContent = scene.reviewed ? '✓ Reviewed (undo)' : 'Mark as reviewed';
+  const list = visible().sort((a, b) => a.frame - b.frame);
+  $('comments').replaceChildren(...(list.length ? list.map(card) : [el('p', {className:'hint', textContent:'No comments yet. Click in the picture to set one.'})]));
+}
+function card(c) {
+  const old = c.version && Math.abs(c.version - scene.version) > .01;
+  const where = c.shot ? `${c.shot} +${c.shot_time_s.toFixed(2)} s` : `${c.time_s.toFixed(2)} s`;
+  const d = el('div', {className:'card ' + c.status, id:c.id},
+    el('div', {className:'meta', textContent:`${c.id} · ${where} · frame ${c.frame}` + (c.span ? ` · span ${c.span.from_s.toFixed(2)}–${c.span.to_s.toFixed(2)} s` : '')
+      + ` · ${STATE[state(c, scene)]}` + (old ? ' · earlier version' : '')}),
+    el('p', {textContent:c.text}));
+  if (c.answer) d.append(el('p', {className:'answer', textContent:'→ ' + c.answer}));
+  const row = el('div', {className:'row'},
+    el('button', {textContent:'Go to frame', onclick:() => jump(c)}),
+    ...(c.span && scene.video ? [el('button', {textContent:'▶ Span', title:'Play the time span with half a second before and after', onclick:() => playSpan(c)})] : []),
+    ...(c.status !== 'done' ? [el('button', {textContent:c.status === 'implemented' ? 'Good' : 'Done', onclick:() => change('/api/update', {id:c.id, status:'done'})})] : []),
+    ...(c.status !== 'open' ? [el('button', {textContent:'Reopen', onclick:() => change('/api/update', {id:c.id, status:'open'})})] : []),
+    el('button', {textContent:'Edit', onclick:() => { jump(c); openEditor(c.x, c.y, c); }}),
+    el('button', {textContent:'Delete', onclick:() => { if (confirm('Delete ' + c.id + '?')) change('/api/delete', {id:c.id}); }}));
+  if (old && c.snapshot) row.append(el('button', {textContent:'Before image', onclick:() => window.open(media(c.snapshot))}));
+  d.append(row);
+  d.dataset.frame = c.frame;
+  return d;
+}
+function jump(c) { closeEditor(); stop(false); show(indexOf(c)); }
+async function change(path, body) {
+  const target = scene;
+  try {
+    const c = await api(path, {root:target.root, scene:target.name, ...body});
+    const at = target.comments.findIndex(o => o.id === body.id);
+    if (path === '/api/delete') target.comments.splice(at, 1);
+    else if (at >= 0) target.comments[at] = c; else target.comments.push(c);
+    drawScenes();
+    if (scene === target) { drawComments(); drawMarks(); status(); }
+    say(''); return true;
+  } catch (e) { say(e.message); return false; }
+}
+function openEditor(x, y, c) {
+  draft = {x, y, id:c?.id};
+  const box = $('editor');
+  box.hidden = false; $('text').value = c?.text || '';
+  const sp = !c && spanOf();
+  $('text').placeholder = sp ? `Time span ${(sp[0] / fps).toFixed(2)}–${(sp[1] / fps).toFixed(2)} s: what should sound or look different?` : 'What should be different here?';
+  box.style.left = Math.max(0, Math.min(stage.clientWidth - box.offsetWidth, x / 100 * stage.clientWidth + 16)) + 'px';
+  box.style.top = Math.max(0, Math.min(stage.clientHeight - box.offsetHeight, y / 100 * stage.clientHeight + 16)) + 'px';
+  if (!c) { const p = el('div', {className:'pin'}); p.style.left = x + '%'; p.style.top = y + '%'; $('pins').append(p); }
+  $('text').focus();
+}
+function closeEditor() { draft = null; $('editor').hidden = true; $('text').value = ''; if (scene) drawPins(); }
+let saving = false;
+async function save() {
+  if (!draft || saving) return;
+  const text = $('text').value.trim();
+  if (!text) return closeEditor();
+  saving = true;
+  const ok = draft.id ? await change('/api/update', {id:draft.id, text})
+    : await change('/api/add', {text, x:draft.x, y:draft.y, frame:frameNo(index), time_s:index / fps, image:scene.frames[index]?.file || null, version:scene.version,
+      span:(sp => sp && {from_frame:frameNo(sp[0]), to_frame:frameNo(sp[1]), from_s:sp[0] / fps, to_s:sp[1] / fps})(spanOf())});
+  saving = false;
+  if (ok) { if (!draft.id) { spanFrom = null; drawSound(); drawMarks(); } closeEditor(); }
+}
+stage.addEventListener('click', e => {
+  if (e.target.closest('#editor, button.pin')) return;
+  if (!$('editor').hidden && $('text').value.trim()) { $('text').focus(); return; }
+  const c = !e.shiftKey && $('editor').hidden && cellAt(e);
+  if (c) return openCell(c);
+  const r = stage.getBoundingClientRect();
+  stop();
+  closeEditor();
+  openEditor((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100);
+});
+$('text').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); save(); }
+  if (e.key === 'Escape') closeEditor();
+});
+
+/* Contact sheet: tile → single frame in the scene */
+let sheetBack = null;
+function cellAt(e) {
+  const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100;
+  return scene?.cells?.find(c => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h);
+}
+async function openCell(c) {
+  const from = {name:scene.name, root, zoom, top:$('area').scrollTop, left:$('area').scrollLeft};
+  if (root !== defaultRoot) { root = ''; await scan(); }
+  /* the same version as in the sheet, otherwise the current one of the scene */
+  const target = scenes.find(s => c.version && s.version === c.version) || scenes.find(s => s.name === c.scene);
+  const shot = target ? target.frames.map((f, i) => i).filter(i => target.frames[i].shot === c.shot) : [];
+  if (!shot.length) return say(`${c.shot} does not exist in the scene folder.`);
+  const sec = c.shot_time_s ?? target.frames[shot[shot.length >> 1]].sec;
+  const at = shot.find(i => target.frames[i].sec >= sec - .02) ?? shot[shot.length - 1];
+  sheetBack = from;
+  select(target, at);
+  if (c.version && target.version !== c.version) say('The scene is newer than the sheet.');
+}
+$('back').onclick = async () => {
+  const b = sheetBack;
+  if (root !== b.root) { root = b.root; await scan(); }
+  const s = all().find(o => o.name === b.name);
+  if (!s) return say('The sheet no longer exists.');
+  select(s); zoom = b.zoom; fit();
+  image.addEventListener('load', () => { fit(); $('area').scrollTo(b.left, b.top); }, {once:true});
+};
+stage.addEventListener('mousemove', e => {
+  const c = e.target.closest('#editor, button.pin') ? null : cellAt(e);
+  $('cell').hidden = !c;
+  if (c) Object.assign($('cell').style, {left:c.x + '%', top:c.y + '%', width:c.w + '%', height:c.h + '%'});
+});
+stage.addEventListener('mouseleave', () => { $('cell').hidden = true; });
+
+/* Folder choice */
+async function listDirs(path) {
+  try {
+    const d = await api('/api/dirs?' + new URLSearchParams({path}));
+    $('dirPath').value = d.path;
+    $('dirs').replaceChildren(el('button', {textContent:'↑ Parent folder', onclick:() => listDirs(d.parent)}),
+      ...d.dirs.map(n => el('button', {textContent:n, onclick:() => listDirs(d.path.replace(/\/$/, '') + '/' + n)})));
+  } catch (e) { say(e.message); }
+}
+async function openRoot(path) { $('picker').close(); root = path; scene = null; await scan(); }
+$('choose').onclick = () => { stop(); $('picker').showModal(); listDirs(root); };
+$('dirForm').onsubmit = e => { e.preventDefault(); listDirs($('dirPath').value); };
+$('dirOpen').onclick = () => openRoot($('dirPath').value);
+$('dirDefault').onclick = () => openRoot('');
+$('dirClose').onclick = () => $('picker').close();
+
+$('refresh').onclick = () => { if (!$('editor').hidden && $('text').value.trim()) { say('Save or cancel the comment first.'); $('text').focus(); } else scan(true); };
+$('play').onclick = () => playing ? stop() : start();
+$('compare').onchange = e => { closeEditor(); stop(false); setCompare(e.target.value); e.target.blur(); show(index); };
+video2.addEventListener('loadedmetadata', syncOther);
+$('zoomIn').onclick = () => setZoom(zoom * 1.5); $('zoomOut').onclick = () => setZoom(zoom / 1.5);
+$('reviewed').onclick = async () => {
+  if (!scene) return;
+  const s = scene, on = !s.reviewed;
+  try {
+    await api('/api/reviewed', {root:s.root, scene:s.name, version:on ? s.version : null});
+    s.reviewed = on; drawScenes(); if (scene === s) drawComments();
+    say(on ? `Now write "${s.name} done" in the chat.` : '');
+  } catch (e) { say(e.message); }
+};
+$('corrEnd').onclick = async () => {
+  const s = scene, name = s && (corr[s.name] ? s.name : s.name.split('_')[0]);
+  if (!s || !confirm(`Remove the "being fixed" marker for ${name}? Only do this if no session is working on it any more.`)) return;
+  try { await api('/api/correction-end', {root:defaultRoot, scene:name}); delete corr[name]; drawScenes(); if (scene === s) drawComments(); say(''); }
+  catch (e) { say(e.message); }
+};
+$('save').onclick = save; $('cancel').onclick = closeEditor;
+$('sound').onclick = toggleSound; $('spanBtn').onclick = toggleSpan;
+$('seek').oninput = e => { const i = +e.target.value; closeEditor(); stop(false); show(i); };
+$('showDone').onchange = () => { if (scene) { drawComments(); drawMarks(); status(); } };
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || $('picker').open || e.target.matches('textarea, input:not([type=range]):not([type=checkbox])')) return;
+  const keys = {ArrowRight:() => step(e.shiftKey ? 12 : 1), ArrowLeft:() => step(e.shiftKey ? -12 : -1), ArrowDown:() => stepShot(1), ArrowUp:() => stepShot(-1),
+    PageDown:() => stepScene(1), PageUp:() => stepScene(-1), r:() => $('refresh').click(), t:() => toggleSound(), s:() => toggleSpan(),
+    '+':() => setZoom(zoom * 1.5), '-':() => setZoom(zoom / 1.5), '0':() => setZoom(1)};
+  if (e.key === ' ') { if (e.target.matches('input[type=checkbox]')) return; keys[' '] = () => $('play').onclick(); }
+  if (!keys[e.key]) return;
+  e.preventDefault();
+  if (e.target.matches('button')) e.target.blur();
+  if (e.key !== 'r') closeEditor();
+  keys[e.key]();
+});
+/* Check every 20 s whether something was rendered again; reloading only on button press. */
+setInterval(async () => {
+  if (document.hidden || playing || !scenes.length) return;
+  const at = root;
+  try {
+    const data = await api('/api/scan?' + new URLSearchParams({root}));
+    if (root !== at) return;
+    const key = s => s.root + '/' + s.name, known = new Map(all().map(s => [key(s), s.version]));
+    const names = [...data.scenes, ...data.sheets].filter(s => known.get(key(s)) !== s.version).map(s => s.name);
+    if (names.length) say(`Rendered again: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ' …' : ''} – press "Reload".`);
+  } catch { /* server briefly away: next time */ }
+}, 20000);
+/* Status bar of the render queue: every 3 s from /api/queue. */
+const qbox = document.getElementById('queue'), qtext = document.getElementById('qtext'), qdetail = document.getElementById('qdetail');
+const dur = s => s == null ? '' : s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`;
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+qbox.addEventListener('click', () => { qdetail.hidden = !qdetail.hidden; });
+async function queueTick() {
+  if (document.hidden) return;
+  try {
+    const q = await api('/api/queue');
+    if (q.corrections) {          /* update markers live; age alone does not count as a change */
+      const sig = c => JSON.stringify(Object.entries(c).map(([k, m]) => [k, m.text, m.since_ts, m.updated_ts, m.stale]).sort());
+      const changed = sig(q.corrections) !== sig(corr), note = corrNote(scene);
+      corr = q.corrections;
+      if (changed) { drawScenes(); if (scene) drawComments(); }
+      if ($('message').textContent === note) say('');
+    }
+    if (q.disabled) { qbox.hidden = true; return; }
+    qbox.classList.toggle('alive', q.alive);
+    const r = q.running;
+    let html;
+    if (r) {
+      const frames = r.frame && r.total ? `frame ${r.frame} of ${r.total}` : '';
+      const pct = r.percent == null ? '' : `${Math.round(r.percent)} %`;
+      html = `<b>${esc(r.name)}</b> <span class="bar${r.percent == null ? ' unknown' : ''}"><i style="width:${r.percent ?? 100}%"></i></span> <b>${pct}</b> `
+        + `<span class="dim">${[frames, 'running ' + dur(r.elapsed_s), r.eta_s != null ? 'about ' + dur(r.eta_s) + ' left' : '', r.note].filter(Boolean).join(' · ')}</span>`;
+    } else if (q.alive) html = '<span class="dim">Queue running, no job active</span>';
+    else html = '<span class="bad">Queue not active</span> <span class="dim">(double-click "Start film.command" in the film folder)</span>';
+    if (q.pending.length) html += ` <span class="dim">· ${q.pending.length} waiting</span>`;
+    const last = q.done[0];
+    if (last) html += ` <span class="dim">· last: ${esc(last.name)} ${last.code === 0 ? 'finished' : '<span class="bad">exit ' + last.code + '</span>'} (${dur(last.ago_s)} ago)</span>`;
+    qtext.innerHTML = html;
+    qdetail.innerHTML = '<ul>' + (q.pending.length ? '<li class="dim">Waiting:</li>' + q.pending.map((n, i) => `<li>${i + 1}. ${esc(n)}</li>`).join('') : '<li class="dim">Nothing is waiting.</li>')
+      + '<li class="dim" style="margin-top:6px">Last finished:</li>' + q.done.map(d => `<li>${esc(d.name)} – ${d.code === 0 ? 'ok' : '<span class="bad">exit ' + d.code + '</span>'}, ${dur(d.secs)}, ${dur(d.ago_s)} ago</li>`).join('') + '</ul>';
+  } catch { qtext.textContent = 'Queue: review server not reachable'; qbox.classList.remove('alive'); }
+}
+queueTick(); setInterval(queueTick, 3000);
+scan();
+</script>
+</body>
+</html>
