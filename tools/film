@@ -13,6 +13,7 @@ IN_PKG=0; [ "$PKG" = "$ROOT" ] && IN_PKG=1   # called in the package folder itse
 [ -f film.conf ] && . ./film.conf
 : "${BLENDER:=blender}" "${BUILD_SCRIPT:=scripts/scenes/final/build.py}" "${PREVIEW_DIR:=renders/final_preview}"
 : "${FINAL_DIR:=renders/final}" "${SHOTS_CSV:=docs/story/shots.csv}" "${FPS:=24}" "${ENGINE:=eevee}" "${PROJECT_NAME:=film}"
+: "${DECISION_PREFIX:=D}"   # prefix of the decision IDs in docs/DECISIONS.md
 : "${SCENE_FRAMES_DIR:=renders/scenes}" "${SHEET_DIR:=renders/sheets}" "${RENDERS_DIR:=renders}"   # ./film review shows both
 : "${SOUND_DIR:=renders/sound}" "${SOUND_CATALOG:=}" "${SOUND_LIST:=}"   # sound tracks (./film sound-mix), sound catalog and sound list for ./film review
 SOUNDARGS=(--sound-dir "$SOUND_DIR"); [ -n "$SOUND_CATALOG" ] && SOUNDARGS+=(--catalog "$SOUND_CATALOG"); [ -n "$SOUND_LIST" ] && SOUNDARGS+=(--sound-list "$SOUND_LIST")
@@ -283,12 +284,13 @@ EOF_H
     grep -q "^$K " "$LOG" 2>/dev/null || { mkdir -p docs && echo "$K $(date +%Y-%m-%d)" >> "$LOG"; } ;;
   d)
     # Decision log (current + docs/archive/DECISIONS_*.md): ./film d (short list + next ID),
-    # ./film d D042 (whole line), ./film d word (full-text search, case-insensitive)
+    # ./film d D042 (whole line), ./film d word (full-text search, case-insensitive). IDs start with DECISION_PREFIX (film.conf).
+    P="$DECISION_PREFIX"
     EF="$(ls docs/archive/DECISIONS_*.md 2>/dev/null) docs/DECISIONS.md"
-    if [ $# -ge 1 ] && echo "$1" | grep -qE '^D[0-9]+$'; then grep -h "^| $1 " $EF | cut -c1-900
-    elif [ $# -ge 1 ]; then grep -hi -- "$*" $EF | grep -E '^\| D[0-9]+ ' | cut -c1-300
-    else grep -hE '^\| D[0-9]+ ' $EF | sort -t'|' -k2,2 | awk -F'|' '{gsub(/^ +| +$/,"",$2); gsub(/^ +| +$/,"",$4); print $2 "  " substr($4,1,90); n=substr($2,2)+0; if(n>m)m=n}
-        END{printf "Next free ID: D%03d\n", m+1}'; fi ;;
+    if [ $# -ge 1 ] && echo "$1" | grep -qE "^${P}[0-9]+\$"; then grep -h "^| $1 " $EF | cut -c1-900
+    elif [ $# -ge 1 ]; then grep -hi -- "$*" $EF | grep -E "^\| ${P}[0-9]+ " | cut -c1-300
+    else grep -hE "^\| ${P}[0-9]+ " $EF | sort -t'|' -k2,2 | awk -F'|' -v p="$P" '{gsub(/^ +| +$/,"",$2); gsub(/^ +| +$/,"",$4); print $2 "  " substr($4,1,90); n=substr($2,length(p)+1)+0; if(n>m)m=n}
+        END{printf "Next free ID: %s%03d\n", p, m+1}'; fi ;;
   docs-check)
     # Files that weigh on the context: everything above the limit except archive and images
     LIM=$(( ${1:-20} * 1024 ))
