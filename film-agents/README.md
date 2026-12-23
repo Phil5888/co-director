@@ -1,7 +1,7 @@
 # Agents (`film-*`)
 
 Source of all film agents. One file per agent, in the format of a Claude Code subagent. A film's `.claude/agents/` only holds links:
-`ln -s ../../co-director/agents/film-<name>.md .claude/agents/`. Without subagent support: read the file and use its text as the prompt.
+`ln -s ../../co-director/film-agents/film-<name>.md .claude/agents/`. Without subagent support: read the file and use its text as the prompt.
 Severity levels of the image and continuity critique: `../docs/CRITIQUE.md`.
 
 | Agent | Blind? | Job |

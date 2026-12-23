@@ -11,9 +11,11 @@ cd ~/repos/co-director && ./film new-project ~/repos/<FILM>
 Options: `--short` (short path, below), `--lang de` (film language; without it you are asked, default English), `--style voxel` (included
 style, default) or `--style own` (no voxel kit, you build the style per film), `--director NAME` (how you want to be addressed).
 
-`new-project` copies `template/` and the whole package into `<FILM>/co-director/`, adds the wrapper `./film` and makes the first commit.
+With the Claude plugin, the skill `/co-director:new-film` runs this command for you (`README.md`). The target may be an empty folder.
+
+`new-project` copies `template/` and the package (without the plugin's own files) into `<FILM>/co-director/`, adds the wrapper `./film` and makes the first commit.
 The template contains empty skeletons: `docs/CHANGE_LOG.md`, `docs/feedback/FINDINGS.md`, `docs/story/CRITIQUE.md`, `docs/story/STORY.md`
-with sections for W/M; `.gitignore` excludes `human_input/`. Agents and skills (`film-*`) come with `co-director/` and are linked under `.claude/`.
+with sections for W/M; `.gitignore` excludes `human_input/`. Agents and skills (`film-*`, folders `film-agents/` and `film-skills/`) come with `co-director/` and are linked under `.claude/`.
 It also brings the build script (`scripts/scenes/final/build.py`), an example scene `s00.py`, with the voxel style the voxel kit
 (`scripts/voxelkit/`), and a first `HANDOVER.md`; at the end `./film doctor` runs.
 Then a trial run `./film stills S00`, set `BACKUP_DIR` in `film.conf`, a private remote, and optionally a claude.ai project with a coordinator

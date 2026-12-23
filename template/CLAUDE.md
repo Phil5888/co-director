@@ -31,7 +31,7 @@
     `co-director/docs/STEP_SIZES.md`: handle measurable things alone in loops, present them bundled, ask first about story, taste and scope;
     observe the stop rules. Handover shape: `co-director/docs/HANDOVER_TEMPLATE.md`. Changes to signed-off work only by change request
     (`docs/CHANGE_LOG.md`). `co-director/` is a copy of the package: propose process changes, do not edit them here.
-11. **Agents:** for these steps read the agent file in `co-director/agents/` and start it as an agent with its prompt and model (Claude Code
+11. **Agents:** for these steps read the agent file in `co-director/film-agents/` and start it as an agent with its prompt and model (Claude Code
     finds them under `.claude/agents/`). Blind agents get their input completely in the prompt, no files. Name the film language in the task.
    | Step | Agent |
    |---|---|

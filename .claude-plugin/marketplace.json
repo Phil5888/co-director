@@ -1,0 +1,12 @@
+{
+  "name": "co-director",
+  "description": "co-director: short animated films with Blender and Claude",
+  "owner": { "name": "Phil5888", "url": "https://github.com/Phil5888" },
+  "plugins": [
+    {
+      "name": "co-director",
+      "source": "./",
+      "description": "Make your own short animated film with Blender and Claude: you direct, Claude builds, shows you pictures and asks before it goes on."
+    }
+  ]
+}

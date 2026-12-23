@@ -139,7 +139,7 @@ EOF_H
       [ -f "$BUILD_SCRIPT" ] && ok "Build script: $BUILD_SCRIPT" || miss "Build script $BUILD_SCRIPT" "check BUILD_SCRIPT in film.conf"
       if [ "${STYLE:-voxel}" = voxel ]; then [ -d scripts/voxelkit ] && ok "Voxel kit scripts/voxelkit" || hint "scripts/voxelkit is missing (only needed for the voxel style)"; fi
       broken=0; n=0; for a in .claude/agents/*.md; do n=$((n + 1)); [ -f "$a" ] || broken=1; done
-      [ "$n" -gt 0 ] && [ "$broken" = 0 ] && ok "Agents under .claude/agents" || hint "Film agents are missing under .claude/agents (co-director/agents/README.md)"
+      [ "$n" -gt 0 ] && [ "$broken" = 0 ] && ok "Agents under .claude/agents" || hint "Film agents are missing under .claude/agents (co-director/film-agents/README.md)"
       git remote | grep -q . && ok "Backup: git remote set up" || hint "No git remote yet: the work only lives on this computer (can wait)"
     fi
     if [ "$bad" = 0 ]; then echo "Everything important is there."
@@ -315,9 +315,14 @@ EOF_H
     esac; done
     [ -n "$Z" ] || { echo "Target folder missing, e.g. ./film new-project ~/repos/my_first_film --short" >&2; exit 2; }
     DST="${Z/#\~/$HOME}"; DST="${DST%/}"; case "$DST" in /*) ;; *) DST="$CALLER/$DST" ;; esac
+    [ -d "$DST" ] && DST="$(cd "$DST" && pwd)"   # so that "." gets its real folder name
     NAME="$(basename "$DST")"
     case "$NAME" in *[!A-Za-z0-9._-]*|.*|"") echo "Folder name may only contain letters, digits, dot, dash and underscore: $NAME" >&2; exit 2 ;; esac
-    [ -e "$DST" ] && { echo "Already exists: $DST" >&2; exit 2; }
+    # an empty folder may be used (e.g. the one just opened in Claude): nothing in it but .claude, .DS_Store or a git repo without commits
+    if [ -e "$DST" ]; then
+      [ -d "$DST" ] && [ -z "$(ls -A "$DST" | grep -vxE '\.claude|\.DS_Store|\.git')" ] && { [ ! -e "$DST/.git" ] || ! git -C "$DST" rev-parse --verify -q HEAD >/dev/null 2>&1; } \
+        || { echo "Already exists and is not empty: $DST" >&2; exit 2; }
+    fi
     case "$DST/" in "$PKG"/*) echo "The film folder must be outside the package folder ($PKG)" >&2; exit 2 ;; esac
     case "$ST" in voxel|own) ;; *) echo "--style: voxel or own, not '$ST'" >&2; exit 2 ;; esac
     if [ -z "$FL" ] && [ -t 0 ]; then
@@ -329,7 +334,9 @@ EOF_H
     DIR="$(printf '%s' "$DIR" | tr -d '"$`\\|&')"
     mkdir -p "$DST/co-director" && cp -R "$PKG/template/." "$DST/" \
       && (cd "$PKG" && tar cf - --exclude=__pycache__ --exclude=.git --exclude=.claude .) | (cd "$DST/co-director" && tar xf -) || exit 1
-    rm -f "$DST/co-director/CLAUDE.md" "$DST/co-director/film"   # rules and wrapper for working on the package, not for a film
+    # rules and wrapper for working on the package and the plugin around it: not for a film
+    rm -rf "$DST/co-director/CLAUDE.md" "$DST/co-director/film" "$DST/co-director/.claude-plugin" "$DST/co-director/skills" \
+      "$DST/co-director/.in_use" "$DST/co-director/.orphaned_at"
     chmod +x "$DST/film" "$DST/Start film.command"
     if [ "$SHORTFILM" = 1 ]; then
       cp "$DST/short/CLAUDE.md" "$DST/CLAUDE.md" && cp "$DST/short/HANDOVER_START.md" "$DST/HANDOVER_START.md" || exit 1
@@ -352,10 +359,11 @@ EOF_H
       edit "$f" -e "s|~/repos/<FILM>|$SHOWDIR|g" -e "s|<FILM>|$NAME|g"; done
     # Claude Code only finds agents and skills under .claude/: links to the copy inside the project
     mkdir -p "$DST/.claude/agents" "$DST/.claude/skills"
-    for a in "$DST"/co-director/agents/film-*.md; do ln -s "../../co-director/agents/$(basename "$a")" "$DST/.claude/agents/"; done
-    for s in "$DST"/co-director/skills/*/; do ln -s "../../co-director/skills/$(basename "$s")" "$DST/.claude/skills/"; done
+    for a in "$DST"/co-director/film-agents/film-*.md; do ln -s "../../co-director/film-agents/$(basename "$a")" "$DST/.claude/agents/"; done
+    for s in "$DST"/co-director/film-skills/*/; do ln -s "../../co-director/film-skills/$(basename "$s")" "$DST/.claude/skills/"; done
     sed -e "s|<DATE>|$(date +%Y-%m-%d)|" "$DST/HANDOVER_START.md" > "$DST/HANDOVER.md" && rm -f "$DST/HANDOVER_START.md"
     VERSION=""; [ -e "$PKG/.git" ] && VERSION="$(git -C "$PKG" log -1 --format=%h 2>/dev/null)"   # only if the package is its own clone
+    case "$PKG" in */plugins/cache/*) [ -n "$VERSION" ] || VERSION="$(basename "$PKG")" ;; esac   # installed as a plugin: the folder is named after the commit
     (cd "$DST" && git init -q -b main && git add -A && git commit -q -m "Film $NAME created from co-director${VERSION:+ $VERSION}") \
       || { echo "The folder is there, but the first git commit failed (see above; ./film doctor helps): $DST" >&2; exit 1; }
     echo "Created: $DST (film language: $FL, style: $ST, co-director copied${VERSION:+ at $VERSION})"

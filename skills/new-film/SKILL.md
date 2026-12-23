@@ -1,0 +1,39 @@
+---
+name: new-film
+description: Starts a new short animated film with Blender and co-director - checks the installation, creates the film folder and begins the briefing. Use when someone wants to make an animated film or short and has no co-director film folder yet. Needs Claude Code on their own computer.
+---
+# Start a new film
+
+The co-director package is at `${CLAUDE_PLUGIN_ROOT}`. The person is the director: they do not need to program, read code or operate
+Blender, so you run the commands. Talk in the language they write in and ask one question at a time. Do not change files inside the
+package folder.
+
+## 0. Check where you are
+- Blender runs on the director's own computer. In claude.ai chat, Cowork or a cloud session create nothing: tell them to use the Claude app,
+  tab **Code**, **Local** (or `claude` in a terminal) on their computer, and stop. Only macOS is tested; on another system say so and ask
+  whether to try.
+- A current folder with `film.conf` is already a film: do not create a second one. Read `HANDOVER.md` and `CLAUDE.md` and carry on.
+
+## 1. Check the installation
+    bash "${CLAUDE_PLUGIN_ROOT}/film" doctor
+For each `MISSING` line: say in one sentence what it is for, ask before installing, install it (`${CLAUDE_PLUGIN_ROOT}/docs/INSTALLATION.md`)
+and run `doctor` again. If an installer needs their password or a window, tell them exactly what to do, one step at a time. `NOTE` lines can
+wait. Go on only when nothing is missing.
+
+## 2. Ask, one question at a time (skip what they already said)
+1. **Film language** (suggest the one they write in): a code such as `en`, `de`, `pt-BR`.
+2. **Length:** for a first film one scene of at most 30 seconds (recommended), or longer.
+3. **Look:** blocks (`voxel`, recommended for a first film) or their own style (`own`).
+4. **Folder:** if the current folder is empty (`.claude` and `.DS_Store` do not count), offer to use it; otherwise propose
+   `~/repos/<name>`. The name may contain letters, digits, dot, dash and underscore.
+
+## 3. Create the film
+    bash "${CLAUDE_PLUGIN_ROOT}/film" new-project "<folder>" --lang <code> --style <voxel|own> --short
+Leave out `--short` for a longer film. Always pass `--lang`, otherwise the command waits for input. Pass `--director "<name>"` only if they
+told you how they want to be addressed.
+
+## 4. Hand over
+- **The film folder is the current folder:** read `HANDOVER.md` and `CLAUDE.md` now and start the briefing. The film's critic agents only
+  load in a new session, so once the briefing is approved, ask them to start a new session in this folder and write "Read HANDOVER.md and
+  carry on."
+- **It is another folder:** tell them to open it in the Code tab (Local) in a new session and to send the start prompt from its `README.md`.
