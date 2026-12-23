@@ -5,7 +5,8 @@ Status: `[open]` (after the director's OK: `[fixed]` with date)
 The rough plan, the first step of every film, before P0. One page, in everyday language.
 
 **How Claude fills it in:** the director tells freely what they have in mind. Claude writes it down and asks only what is still missing, one
-question at a time. No field stays empty; Claude's own assumptions are marked "(proposal)". Then the director reads the page and says
+question at a time. If the director wants their own style and `references/style/` is empty, encourage them to put example pictures there
+(open the folder for them): a picture says more than a description. No field stays empty; Claude's own assumptions are marked "(proposal)". Then the director reads the page and says
 "fine" or what is wrong. What is written here is not asked again later. Answers (and, if the film language is not English, also the
 questions) are written in the film language.
 
