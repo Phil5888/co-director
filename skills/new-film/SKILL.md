@@ -23,7 +23,8 @@ wait. Go on only when nothing is missing.
 ## 2. Ask, one question at a time (skip what they already said)
 1. **Film language** (suggest the one they write in): a code such as `en`, `de`, `pt-BR`.
 2. **Length:** for a first film one scene of at most 30 seconds (recommended), or longer.
-3. **Look:** blocks (`voxel`, recommended for a first film) or their own style (`own`).
+3. **Look:** blocks (`voxel`, recommended for a first film) or their own style (`own`). For their own style, encourage them to add example
+   pictures (screenshots, film stills, drawings or links): a picture says more than a description. They are not required.
 4. **Folder:** if the current folder is empty (`.claude` and `.DS_Store` do not count), offer to use it; otherwise propose
    `~/repos/<name>`. The name may contain letters, digits, dot, dash and underscore.
 
@@ -32,7 +33,12 @@ wait. Go on only when nothing is missing.
 Leave out `--short` for a longer film. Always pass `--lang`, otherwise the command waits for input. Pass `--director "<name>"` only if they
 told you how they want to be addressed.
 
-## 4. Hand over
+## 4. Own style: collect example pictures
+Only with `--style own`: open the folder for them (`open "<folder>/references/style"`), ask them to drag their pictures into it or to send
+links, and to say what they like about each. Note source and that remark in `<folder>/references/SOURCES.md`. If they have none, offer to
+search for examples as described in `<folder>/references/README.md`, and go on.
+
+## 5. Hand over
 - **The film folder is the current folder:** read `HANDOVER.md` and `CLAUDE.md` now and start the briefing. The film's critic agents only
   load in a new session, so once the briefing is approved, ask them to start a new session in this folder and write "Read HANDOVER.md and
   carry on."

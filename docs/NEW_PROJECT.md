@@ -81,7 +81,8 @@ The storyboard checks framing, arrangement and mood. Movement and timing are che
 ## Style and references (briefing fields, every film)
 - **Style:** what should the film look like? Only the building-block style (voxel) is included; any other style is built per film and costs more.
 - **References:** ask for pictures, films, games or links for style and characters; file them in `references/style/`, `references/characters/`,
-  sources in `references/SOURCES.md`. Without own references the director describes it in words and Claude searches for matching examples with
+  sources in `references/SOURCES.md`. If the director wants their own style, encourage them to add example pictures (not required):
+  a picture says more than a description. Without own references the director describes it in words and Claude searches for matching examples with
   a browser on the director's computer, files them with their source and lets the director choose.
 
 ## Phases and sign-offs
