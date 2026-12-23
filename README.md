@@ -8,8 +8,36 @@ You do **not need to program, read code or operate Blender**. You are the direct
 For the first film: **one scene, at most 30 seconds** (the "short path"). One style comes with it: blocks (voxel). The film itself can be in
 any language you choose.
 
-> **Status:** early. The process was developed on one film, in German, and translated afterwards. Tested on macOS only. The English version
-> has not yet been walked through by a newcomer.
+> **Status:** work in progress. You do not have to program, but you cannot do without the Terminal (console) yet; getting rid of it is the
+> next big item on the agenda. The process was developed on one film, in German, and translated afterwards. Tested on macOS only. The
+> English version has not yet been walked through by a newcomer.
+
+## Why this exists
+I wanted to learn something new without first having to master Blender, which is a complex skill of its own. co-director is the result of
+that attempt. For now it is **not a classic skill** that you install and call: it is a folder with a process, tools, film agents and a few
+skills that you clone and work with.
+
+What became clear while building it:
+
+- **You create it together with Claude.** You bring the idea and the eye, Claude builds. You look, say what is off, and the film gets
+  better round by round.
+- **Show early.** Changing a rough storyboard is much cheaper than changing a finished scene.
+- **Fresh eyes see more.** A critic that does not know your story looks at the pictures and says what it actually understands.
+- **Tokens are worth saving.** See below.
+
+### How the process saves tokens
+Every step in a chat reads the whole conversation again, so long chats full of pictures are what costs most. At one point while the
+process was being built, about 95 % of all tokens went into re-reading the history. What the process does about it:
+
+- **Short sessions:** one step or one scene per session, then a new one that starts from a short handover note (`HANDOVER.md`).
+- **Numbers before pictures:** scripts check framing, visibility and brightness first and report only problems. Claude looks at pictures
+  only after that, bundled on one contact sheet.
+- **Cheap previews first:** single stills, then a small preview, and full resolution only for signed-off scenes.
+- **Waiting is nearly free:** rendering runs on your computer and costs no tokens, and Claude waits for it without asking again and again.
+- **Review agents sparingly:** a round of critics is expensive, so it is used only where it pays off.
+- **Small documents and a fitting model:** what Claude has to read stays short, and routine work goes to a cheaper model.
+
+Details: [docs/LOOP.md](docs/LOOP.md) and [docs/WORKING_RULES.md](docs/WORKING_RULES.md).
 
 ## Contents
 1. [What you need](#1-what-you-need-once)
@@ -19,7 +47,7 @@ any language you choose.
 5. [Start prompt](#5-start-prompt-copy-complete-the-last-line-send)
 6. [What happens then](#6-what-happens-then)
 
-Also: [When something is stuck](#when-something-is-stuck) · [Longer films as a project](#longer-films-as-a-project) ·
+Also: [Why this exists](#why-this-exists) · [When something is stuck](#when-something-is-stuck) · [Longer films as a project](#longer-films-as-a-project) ·
 [What is in this folder](#what-is-in-this-folder) · [License](#license)
 
 ## 1. What you need (once)
