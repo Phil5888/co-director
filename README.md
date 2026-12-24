@@ -2,6 +2,12 @@
 
 Your own short animated film with Blender and Claude.
 
+<p align="center">
+  <img src="media/demo.webp" width="720" alt="Silent clip with shots from three films: a village of blocks at night, a needle-felted hedgehog in a bakery, a paper-cut boy in a forest">
+  <br>
+  <em>Shots from three films made with co-director: blocks, needle felt and paper-cut (no sound yet).</em>
+</p>
+
 You say what you want to see. Claude builds the film, shows you pictures and asks before it goes on.
 You do **not need to program, read code or operate Blender**. You are the director, Claude is your co-director.
 
@@ -210,9 +216,10 @@ My idea: <tell in a few sentences what you want to see>
 | `template/` | the skeleton of a new film |
 | `styles/` | style packs: `voxel` (blocks), `papercut`, `felt` ([styles/README.md](styles/README.md)) |
 | `film-agents/`, `film-skills/` | agents and skills (`film-*`) that every film gets |
+| `media/` | the clip at the top of this page (not copied into films) |
 | `.claude-plugin/`, `skills/` | the Claude plugin: one skill that starts a new film (`/co-director:new-film`) |
 
-Every new film gets a copy of this folder (without the plugin's files) as `co-director/` and a command `./film`. A plugin update therefore
+Every new film gets a copy of this folder (without the plugin's files and `media/`) as `co-director/` and a command `./film`. A plugin update therefore
 changes films you create afterwards, not films you already have. Things that belong to one film (story, shot list,
 critique, logs, own tools) never belong here. Change the process here, not in a film's copy.
 
