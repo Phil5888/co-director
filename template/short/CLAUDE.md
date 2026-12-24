@@ -29,4 +29,10 @@ If the film grows beyond that, tell the director; then the full process applies.
 6. Before showing it, run the blind image critic (`film-image-critic`) once on the contact sheet and fix the clear things yourself.
 7. The director approves: briefing (`docs/BRIEFING.md`), character sheet, storyboard, preview, final render. No final render without approval.
 8. Commits on `main`, one commit per intention. No branches, no change log, no screenings.
-9. At the end overwrite `HANDOVER.md`.
+9. **Changing chats.** A long chat gets expensive, and the director cannot see when. Say so once at the start. Change at these points
+   and at no others: after the director's OK for the storyboard; after you have shown the first preview (corrections happen in the new
+   chat); after every second correction round at any step (the director asks for changes and you show the result again); and whenever
+   the director wants to stop (e.g. "We stop here, I need to sleep"; then start nothing new).
+   To change: commit what is finished, write `HANDOVER.md` anew (never append; the next step first), and end your message by saying why
+   and asking them to start a new session in this folder and write "Read HANDOVER.md and carry on." (in the film language). Also write
+   `HANDOVER.md` anew when the film is done.

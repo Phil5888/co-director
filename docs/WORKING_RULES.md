@@ -15,6 +15,7 @@ delete the merged branch locally, `./film backup`.
 No "what happened in session X" block: that is in git and the decision log. `HANDOVER.md` at most about 6 KB.
 
 ## Short sessions
+Short path: the only points to change chats are listed in the film's `CLAUDE.md`.
 One step or one review piece (rule: one scene, `REVIEW.md`) per session, then a fresh one with `HANDOVER.md`. Cost = length of the
 conversation × number of steps, because every step reads everything so far again. Hence also: bundle fixes, open pictures sparingly, do
 routine work with a smaller model.
