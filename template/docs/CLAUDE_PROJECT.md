@@ -1,6 +1,6 @@
 # claude.ai project for the film
 
-The project is a coordinator project. Setup step by step with a start prompt: `co-director/README.md` "Longer films as a project".
+The project is a coordinator project. Setup step by step with a start prompt: `co-director/README.md` "Start a longer film as a project".
 The repo is authoritative, `HANDOVER.md` first.
 
 - **Coordinator** (project chat): takes requests, plans, starts one thread per roadmap step with access to the film folder, keeps the overview.

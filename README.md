@@ -42,11 +42,12 @@ Details: [docs/LOOP.md](docs/LOOP.md) and [docs/WORKING_RULES.md](docs/WORKING_R
 ## Contents
 1. [What you need](#1-what-you-need-once)
 2. [Add the plugin](#2-add-the-plugin-once)
-3. [Start your film](#3-start-your-film)
+3. [Start a short film](#3-start-a-short-film)
 4. [What happens then](#4-what-happens-then)
+5. [Start a longer film as a project](#5-start-a-longer-film-as-a-project)
 
 Also: [Why this exists](#why-this-exists) · [Without the plugin](#without-the-plugin) · [When something is stuck](#when-something-is-stuck) ·
-[Longer films as a project](#longer-films-as-a-project) · [What is in this folder](#what-is-in-this-folder) · [License](#license)
+[What is in this folder](#what-is-in-this-folder) · [License](#license)
 
 ## 1. What you need (once)
 - A Mac. Windows and Linux are not tested.
@@ -67,7 +68,9 @@ claude plugin marketplace add Phil5888/co-director && claude plugin install co-d
 A newer version later: on the Plugins page choose **Check for updates**, or in the Terminal
 `claude plugin marketplace update co-director && claude plugin update co-director@co-director`.
 
-## 3. Start your film
+## 3. Start a short film
+One scene, at most 30 seconds, one chat at a time. Take this way for your first film.
+
 1. Make a new empty folder for your film, without spaces or accented letters in its name, for example `my_first_film`.
 2. Start the Claude app, choose the tab **Code** at the top (not Chat, not Cowork) and start a new session.
 3. Choose "Local" (your Mac) and that folder **right at the input field**, before you send the first message. Depending on the app version:
@@ -110,54 +113,17 @@ Claude renders the pictures itself and tells you before it does. If you would ra
 "Start film.command", leave the window open, comment in the browser, then write "I have commented" to Claude.
 Guide: [docs/REVIEW.md](docs/REVIEW.md).
 
-## Without the plugin
-The same, with a few commands in the **Terminal** (Cmd+Space, type "Terminal", Enter): copy the line, paste it, press Enter.
+## 5. Start a longer film as a project
+For several scenes or more than 30 seconds, the full process applies ([docs/NEW_PROJECT.md](docs/NEW_PROJECT.md)). A long chat gets
+expensive, because Claude reads the whole history again and again. In a **project with a coordinator** you talk to one chat, the coordinator,
+which starts a separate thread for every step and keeps the overview.
 
-1. Get the folder with the tools, here `~/repos/co-director` (`~` is your user folder), and check your computer:
-   ```bash
-   mkdir -p ~/repos && cd ~/repos && git clone https://github.com/Phil5888/co-director.git
-   cd ~/repos/co-director && ./film doctor
-   ```
-   If it ends with "Everything important is there.", go on. Otherwise each `MISSING` says what to do; then run `./film doctor` again. You can
-   skip lines with `NOTE`.
-2. Create your film. The folder must not exist yet or be empty.
-   ```bash
-   cd ~/repos/co-director && git pull && ./film new-project ~/repos/my_first_film --short
-   ```
-3. Open `my_first_film` in the Code tab as in [step 3](#3-start-your-film) and send this instead (complete the last line):
-   ```text
-   I want to make a short animated film. I cannot program and I do not know Blender.
-   Read HANDOVER.md and CLAUDE.md and start with the briefing.
-   Lead me step by step: one question at a time, explain technical terms, run commands yourself.
-   When I should look at or approve something, open the picture or video for me and tell me what I can answer.
-
-   My idea: <tell in a few sentences what you want to see>
-   ```
-
-## When something is stuck
-- Write to Claude: "I don't understand that, explain it more simply" or "Stop".
-- `./film doctor` in the film folder says whether something is missing: `cd ~/repos/my_first_film && ./film doctor`
-- Just copy error messages into the chat.
-
-## Longer films as a project
-From several scenes or more than 30 seconds on, the full process applies ([docs/NEW_PROJECT.md](docs/NEW_PROJECT.md)):
-say so when Claude asks for the length. Without the plugin, create the
-film **without** `--short`:
-```bash
-cd ~/repos/co-director && ./film new-project ~/repos/my_long_film
-```
-A long chat gets expensive, because Claude reads the whole history again and again. There are two ways:
-
-- **Without a project (simpler):** open the folder in the Code tab as above and start a **new session** per step or scene:
-  "Read HANDOVER.md and carry on."
-- **As a project with a coordinator:** you talk to a coordinator that starts a separate thread for every step and keeps the overview.
-  More comfort, but more setup and usage.
-
-### Setting up a project
 Projects are a beta of Claude and not yet enabled in every account. Menus may be named differently; the
 [official guide](https://code.claude.com/docs/en/claude-projects) is authoritative. This way has not been tried with a newcomer yet.
 
 Blender only runs on your Mac, so the threads have to work **on your computer**, not in the cloud. You do not need a GitHub account for that.
+
+First [add the plugin](#2-add-the-plugin-once) and make a new empty folder `my_long_film` in your user folder under `repos`. Then:
 
 1. In the Claude app under **Settings**, at Claude Code, set **Remote Control** to **Only start new sessions** and add `my_long_film` to the
    list **Folders**. Also there: set **Keep computer awake for Claude Code** to **While Remote Control is on**.
@@ -172,17 +138,69 @@ Blender only runs on your Mac, so the threads have to work **on your computer**,
    I cannot program and I do not know Blender: explain technical terms, run commands yourself.
    Approvals only from me.
    ```
-4. Send this start prompt to the project chat:
+4. Send this start prompt to the project chat (complete the last line):
    ```text
    I want to make a longer animated film. Start a thread on my Mac in the folder ~/repos/my_long_film.
-   It should read HANDOVER.md and CLAUDE.md and start with the briefing: one question at a time.
+   In that thread, use the skill co-director:new-film: it creates the film in this folder, as a longer film (not the short path),
+   and starts with the briefing, one question at a time.
    After every step show me what I should look at or approve, and wait for my OK before the next one begins.
 
    My idea: <tell in a few sentences what you want to see>
    ```
 
+Do not type `/co-director:new-film` into the project chat: the coordinator runs in the cloud, where there is no Blender. The thread on your
+Mac does the work. If it says it does not know the skill, add the plugin in the Terminal as in [step 2](#2-add-the-plugin-once) and ask the
+coordinator to start a new thread.
+
 If Claude asks whether it may work in the folder, choose **Allow once** or allow the folder permanently. Threads on your Mac usually run
 commands **without asking** (auto mode). The app has to stay open and the Mac awake.
+
+**Without a project (simpler):** start as in [step 3](#3-start-a-short-film), say that you want a longer film when Claude asks for the length,
+and then start a **new session** in the same folder per step or scene: "Read HANDOVER.md and carry on."
+
+## Without the plugin
+The same, with a few commands in the **Terminal** (Cmd+Space, type "Terminal", Enter): copy the line, paste it, press Enter.
+
+### A short film
+1. Get the folder with the tools, here `~/repos/co-director` (`~` is your user folder), and check your computer:
+   ```bash
+   mkdir -p ~/repos && cd ~/repos && git clone https://github.com/Phil5888/co-director.git
+   cd ~/repos/co-director && ./film doctor
+   ```
+   If it ends with "Everything important is there.", go on. Otherwise each `MISSING` says what to do; then run `./film doctor` again. You can
+   skip lines with `NOTE`.
+2. Create your film. The folder must not exist yet or be empty.
+   ```bash
+   cd ~/repos/co-director && git pull && ./film new-project ~/repos/my_first_film --short
+   ```
+3. Open `my_first_film` in the Code tab as in [step 3](#3-start-a-short-film) and send this instead (complete the last line):
+   ```text
+   I want to make a short animated film. I cannot program and I do not know Blender.
+   Read HANDOVER.md and CLAUDE.md and start with the briefing.
+   Lead me step by step: one question at a time, explain technical terms, run commands yourself.
+   When I should look at or approve something, open the picture or video for me and tell me what I can answer.
+
+   My idea: <tell in a few sentences what you want to see>
+   ```
+
+### A longer film as a project
+Create the film **without** `--short`:
+```bash
+cd ~/repos/co-director && git pull && ./film new-project ~/repos/my_long_film
+```
+Then set up the project as in [step 5](#5-start-a-longer-film-as-a-project) and send this start prompt instead:
+```text
+I want to make a longer animated film. Start a thread on my Mac in the folder ~/repos/my_long_film.
+It should read HANDOVER.md and CLAUDE.md and start with the briefing: one question at a time.
+After every step show me what I should look at or approve, and wait for my OK before the next one begins.
+
+My idea: <tell in a few sentences what you want to see>
+```
+
+## When something is stuck
+- Write to Claude: "I don't understand that, explain it more simply" or "Stop".
+- `./film doctor` in the film folder says whether something is missing: `cd ~/repos/my_first_film && ./film doctor`
+- Just copy error messages into the chat.
 
 ## What is in this folder
 | Folder | Content |

@@ -12,6 +12,8 @@ package folder.
 - Blender runs on the director's own computer. In claude.ai chat, Cowork or a cloud session create nothing: tell them to use the Claude app,
   tab **Code**, **Local** (or `claude` in a terminal) on their computer, and stop. Only macOS is tested; on another system say so and ask
   whether to try.
+- In a project with a coordinator, the coordinator does not run this itself: it starts a thread on the director's computer in the film
+  folder, and that thread follows these steps.
 - A current folder with `film.conf` is already a film: do not create a second one. Read `HANDOVER.md` and `CLAUDE.md` and carry on.
 
 ## 1. Check the installation
