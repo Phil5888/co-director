@@ -23,14 +23,14 @@ wait. Go on only when nothing is missing.
 ## 2. Ask, one question at a time (skip what they already said)
 1. **Film language** (suggest the one they write in): a code such as `en`, `de`, `pt-BR`.
 2. **Length:** for a first film one scene of at most 30 seconds (recommended), or longer.
-3. **Look:** blocks (`voxel`, recommended for a first film), paper-cut (`papercut`), needle felt (`felt`), animals with real fur (`fur`,
-   the most demanding) or their own style (`own`). For their own style, encourage them to add example pictures (screenshots, film stills,
+3. **Look:** blocks (`voxel`, recommended for a first film), paper-cut (`papercut`), needle felt (`felt`) or their own style (`own`).
+   For their own style, encourage them to add example pictures (screenshots, film stills,
    drawings or links): a picture says more than a description. They are not required.
 4. **Folder:** if the current folder is empty (`.claude` and `.DS_Store` do not count), offer to use it; otherwise propose
    `~/repos/<name>`. The name may contain letters, digits, dot, dash and underscore.
 
 ## 3. Create the film
-    bash "${CLAUDE_PLUGIN_ROOT}/film" new-project "<folder>" --lang <code> --style <voxel|papercut|felt|fur|own> --short
+    bash "${CLAUDE_PLUGIN_ROOT}/film" new-project "<folder>" --lang <code> --style <voxel|papercut|felt|own> --short
 Leave out `--short` for a longer film. Always pass `--lang`, otherwise the command waits for input. Pass `--director "<name>"` only if they
 told you how they want to be addressed.
 

@@ -10,4 +10,4 @@ Soft shapes melted into one body, covered with real wool fibres; small worlds th
 - Colour is a function `color(points, normals)` (`fk.flat(rgb)` for one colour), so mesh and fibres always match.
 - Build joints with `fk.empty` and move those, not the meshes.
 - Fibres cost render time: use fewer while trying things out.
-- A little depth of field makes the world look small; the standard build script has none, a film adds it in its `build.py`.
+- A little background blur makes the world look small: `"fstop": 2.0` in a `SHOTS` entry (smaller number = more blur).
