@@ -375,7 +375,7 @@ EOF_H
     mkdir -p "$DST/co-director" && cp -R "$PKG/template/." "$DST/" \
       && (cd "$PKG" && tar cf - --exclude=__pycache__ --exclude=.git --exclude=.claude .) | (cd "$DST/co-director" && tar xf -) || exit 1
     # rules and wrapper for working on the package and the plugin around it: not for a film
-    rm -rf "$DST/co-director/CLAUDE.md" "$DST/co-director/film" "$DST/co-director/.claude-plugin" "$DST/co-director/skills" \
+    rm -rf "$DST/co-director/CLAUDE.md" "$DST/co-director/film" "$DST/co-director/.claude-plugin" "$DST/co-director/skills" "$DST/co-director/media" \
       "$DST/co-director/.in_use" "$DST/co-director/.orphaned_at"
     chmod +x "$DST/film" "$DST/Start film.command"
     if [ "$SHORTFILM" = 1 ]; then
