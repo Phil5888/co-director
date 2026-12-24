@@ -75,8 +75,14 @@ Also: [What you see on the way](#what-you-see-on-the-way) · [Why this exists](#
 ## 1. What you need (once)
 - A Mac. Windows and Linux are not tested.
 - A paid Claude account (Pro or higher) and the **Claude app** for the Mac: <https://claude.ai/download>
-- **Blender**, **Git**, **Python 3** with Pillow, and **ffmpeg**. You do not have to install them beforehand: Claude checks what is missing
-  and helps you. By hand: [docs/INSTALLATION.md](docs/INSTALLATION.md)
+- **Git**, before you add the plugin: open the app "Terminal" (Cmd+Space, type "Terminal"), paste `xcode-select --install`, press Enter and
+  confirm the window. If it says the tools are already installed, you are done. This usually brings **Python 3** too.
+- **Blender** (tested with 5.2 LTS) from <https://www.blender.org/download/>, dragged into the **Applications** folder.
+- **Pillow** (an add-on for Python) and **ffmpeg**, both installed with [Homebrew](https://brew.sh): `brew install pillow ffmpeg`
+
+Apart from Git you do not have to install them beforehand: when you start your first film, Claude checks what is missing and helps you.
+Details: [docs/INSTALLATION.md](docs/INSTALLATION.md). Sound (beta, longer films only) additionally needs a free
+[Freesound API key](https://freesound.org/apiv2/apply) and the Python add-on numpy.
 
 ## 2. Add the plugin (once)
 **In the Claude app:** choose **Plugins** in the sidebar (or **Customize**, then **Plugins**), then **Add** → **Add marketplace**, enter
