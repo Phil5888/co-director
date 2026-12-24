@@ -45,7 +45,7 @@ For **one scene, at most 30 seconds, without world rules** (advert, greeting, te
 | 5 Build | `s01.py` → `check` → stills → preview → contact sheet → one blind image critic | director (preview) |
 | 6 Final render | `./film final S01`, `./film assemble S01` | director |
 
-Chats change at fixed points only (storyboard OK, first preview, every second correction round, the director stops): rule in the film's
+Chats change at fixed points only (storyboard OK, first preview, every second correction round at any step, the director stops): rule in the film's
 `CLAUDE.md`.
 
 Dropped: story with W/M, screenings, change log, roadmap, blocks, branches (commits on `main`).

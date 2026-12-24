@@ -41,5 +41,5 @@ search for examples as described in `<folder>/references/README.md`, and go on.
 ## 5. Hand over
 - **The film folder is the current folder:** read `HANDOVER.md` and `CLAUDE.md` now and start the briefing. Do not ask for a new session
   here; the film's `CLAUDE.md` says when to change chats. Its critic agents may not be loaded in this chat: then start a general agent with
-  the text of `co-director/film-agents/<name>.md` as its prompt, plus only the input it names.
+  the text of `co-director/film-agents/<name>.md` as its prompt and the model named there, plus only the input it names.
 - **It is another folder:** tell them to open it in the Code tab (Local) in a new session and to send the start prompt from its `README.md`.

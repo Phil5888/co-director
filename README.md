@@ -98,7 +98,7 @@ film folder, ask what for first.
 | Final render | the finished film (`renders/final/S01.mp4` in your film folder) | done |
 
 **New chats:** a long chat gets expensive, so for a short film Claude asks you to start a new session after the storyboard, after the
-first preview and then after every second round of changes. It gives you the sentence to send.
+first preview and after every second round of changes. It gives you the sentence to send.
 
 **Stop whenever you like.** Just write, for example, "We stop here, I need to sleep." Claude then saves where you are and what comes next
 in the handover note (`HANDOVER.md`). To carry on another day: open the same folder in the Code tab, new session,
