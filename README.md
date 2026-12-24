@@ -18,6 +18,21 @@ easiest start), paper-cut and needle felt. The film itself can be in any languag
 > developed on one film, in German, and translated afterwards. Films have only been made with it on macOS. Neither the English version nor
 > the plugin has been walked through by a newcomer yet.
 
+## What you see on the way
+Pictures from one 25-second test film in needle felt. You look, say what you want, and Claude goes on.
+
+**Choose your character** from variants:
+
+<img src="media/characters.webp" width="720" alt="Two variants of a needle-felted hedgehog baker, side by side">
+
+**Check the storyboard** before anything is built in detail: one rough picture per shot, with what happens and what you hear.
+
+<img src="media/storyboard.webp" width="720" alt="Storyboard sheet with six shots of the hedgehog, each with action and sound">
+
+**Comment straight onto the picture** of the preview:
+
+<img src="media/review.webp" width="720" alt="Review tool in the browser: a film frame with comment pins and a comment being typed">
+
 ## Why this exists
 I wanted to learn something new without first having to master Blender, which is a complex skill of its own. co-director is the result of
 that attempt. You install it as a Claude plugin, but it is **more than a classic skill**: every film gets its own folder with a process,
@@ -52,7 +67,7 @@ Details: [docs/LOOP.md](docs/LOOP.md) and [docs/WORKING_RULES.md](docs/WORKING_R
 4. [What happens then](#4-what-happens-then)
 5. [Start a longer film as a project](#5-start-a-longer-film-as-a-project)
 
-Also: [Why this exists](#why-this-exists) · [Without the plugin](#without-the-plugin) · [When something is stuck](#when-something-is-stuck) ·
+Also: [What you see on the way](#what-you-see-on-the-way) · [Why this exists](#why-this-exists) · [Without the plugin](#without-the-plugin) · [When something is stuck](#when-something-is-stuck) ·
 [What is in this folder](#what-is-in-this-folder) · [License](#license)
 
 ## 1. What you need (once)
@@ -216,7 +231,7 @@ My idea: <tell in a few sentences what you want to see>
 | `template/` | the skeleton of a new film |
 | `styles/` | style packs: `voxel` (blocks), `papercut`, `felt` ([styles/README.md](styles/README.md)) |
 | `film-agents/`, `film-skills/` | agents and skills (`film-*`) that every film gets |
-| `media/` | the clip at the top of this page (not copied into films) |
+| `media/` | the clip and pictures of this page (not copied into films) |
 | `.claude-plugin/`, `skills/` | the Claude plugin: one skill that starts a new film (`/co-director:new-film`) |
 
 Every new film gets a copy of this folder (without the plugin's files and `media/`) as `co-director/` and a command `./film`. A plugin update therefore
