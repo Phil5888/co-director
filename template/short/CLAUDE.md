@@ -28,4 +28,5 @@ If the film grows beyond that, tell the director; then the full process applies.
 6. Before showing it, run the blind image critic (`film-image-critic`) once on the contact sheet and fix the clear things yourself.
 7. The director approves: briefing (`docs/BRIEFING.md`), character sheet, storyboard, preview, final render. No final render without approval.
 8. Commits on `main`, one commit per intention. No branches, no change log, no screenings.
-9. At the end overwrite `HANDOVER.md`.
+9. At the end overwrite `HANDOVER.md`. When the director wants to stop (e.g. "We stop here, I need to sleep"), start nothing new, commit what is finished,
+   overwrite `HANDOVER.md` and tell them how to carry on: new session, "Read HANDOVER.md and carry on."

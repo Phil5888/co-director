@@ -26,7 +26,9 @@
    stopping), close the session. **Stop and report before changing anything** if a comment needs a different model than Sonnet · high
    (`co-director/docs/REVIEW.md`; exception: "Unattended mode" there, only when the director announces it).
 7. Bundle fixes; commit fine-tuning (camera, light, pose) only after the director's OK. One commit per intention.
-8. At the end of a step **overwrite** `HANDOVER.md` (do not append, about 6 KB), lessons into `docs/LESSONS.md`, tick the roadmap. Document
+8. When the director wants to stop (e.g. "We stop here, I need to sleep"), start nothing new, commit what is finished,
+   overwrite `HANDOVER.md` and tell them how to carry on: new session, "Read HANDOVER.md and carry on."
+   At the end of a step **overwrite** `HANDOVER.md` (do not append, about 6 KB), lessons into `docs/LESSONS.md`, tick the roadmap. Document
    nothing twice: commands in `film`/`docs/tech/SCENE_BUILDING.md`, history in git, decisions in the log.
    Light, sky, movement, bursts and text in the picture: `scripts/scene_helpers.py` (example `scripts/scenes/final/s00.py`).
 9. Regression test of the voxel kit or other shared building code after every change to it (write one per film and name it here).

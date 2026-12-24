@@ -14,7 +14,8 @@ When I should look at or approve something, open the picture or video for me and
 
 My idea: <tell in a few sentences what you want to see>
 ```
-To continue later: "Read HANDOVER.md and carry on."
+To stop, just write, for example, "We stop here, I need to sleep." Claude then saves the handover note.
+To continue later: new session in this folder, "Read HANDOVER.md and carry on."
 
 ## Where things are
 | Path | Content |

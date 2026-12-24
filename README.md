@@ -97,7 +97,9 @@ film folder, ask what for first.
 | Preview | the film in small resolution | wishes for changes or "fine" |
 | Final render | the finished film (`renders/final/S01.mp4` in your film folder) | done |
 
-To carry on another day: open the same folder in the Code tab, new session, "Read HANDOVER.md and carry on."
+**Stop whenever you like.** Just write, for example, "We stop here, I need to sleep." Claude then saves where you are and what comes next
+in the handover note (`HANDOVER.md`). To carry on another day: open the same folder in the Code tab, new session,
+"Read HANDOVER.md and carry on."
 
 Claude renders the pictures itself and tells you before it does. If you would rather use the render queue, say so.
 
