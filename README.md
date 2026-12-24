@@ -5,8 +5,8 @@ Your own short animated film with Blender and Claude.
 You say what you want to see. Claude builds the film, shows you pictures and asks before it goes on.
 You do **not need to program, read code or operate Blender**. You are the director, Claude is your co-director.
 
-For the first film: **one scene, at most 30 seconds** (the "short path"). One style comes with it: blocks (voxel). The film itself can be in
-any language you choose.
+For the first film: **one scene, at most 30 seconds** (the "short path"). Four styles come with it: blocks (voxel, the
+easiest start), paper-cut, needle felt and fur animals. The film itself can be in any language you choose.
 
 > **Status:** work in progress. You do not have to program, but installing the programs once may still need the Terminal. The process was
 > developed on one film, in German, and translated afterwards. Films have only been made with it on macOS. Neither the English version nor
@@ -190,7 +190,7 @@ commands **without asking** (auto mode). The app has to stay open and the Mac aw
 | `docs/` | the process: phases and sign-offs, critique, revision, render loop ([docs/README.md](docs/README.md)) |
 | `tools/` | `film` (all commands) and the tools behind it |
 | `template/` | the skeleton of a new film |
-| `styles/` | style packs; `voxel` (blocks) is included ([styles/voxel/README.md](styles/voxel/README.md)) |
+| `styles/` | style packs: `voxel` (blocks), `papercut`, `felt`, `fur` ([styles/README.md](styles/README.md)) |
 | `film-agents/`, `film-skills/` | agents and skills (`film-*`) that every film gets |
 | `.claude-plugin/`, `skills/` | the Claude plugin: one skill that starts a new film (`/co-director:new-film`) |
 

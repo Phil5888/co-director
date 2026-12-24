@@ -16,7 +16,7 @@ questions) are written in the film language.
 | 2. Occasion | What is the film for, and where will it be shown? | |
 | 3. Audience and effect | Who watches it, and what should they feel, know or do afterwards? | |
 | 4. Length and format | How long at most? (Format is currently always landscape, 16:9.) | |
-| 5. Look and mood | Which style? Only building blocks (voxel) are included, anything else costs more. Models (`references/`), and what exactly do you like about them? What should it **not** be? | |
+| 5. Look and mood | Which style? Included: blocks (voxel), paper-cut, needle felt, fur animals; anything else costs more. Models (`references/`), and what exactly do you like about them? What should it **not** be? | |
 | 6. Who and where | Which characters, things and places appear? | |
 | 7. Sound | Sound effects, music, speech, text on screen? | |
 | 8. Must and must not | What has to be in it, what under no circumstances? | |

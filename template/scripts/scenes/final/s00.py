@@ -1,7 +1,7 @@
 """Example scene S00 (trial run for build.py; not needed for the film and may be deleted).
 
 Shows the two things every scene needs: SHOTS and build(). A table and a ball that hops, plus light, sky and text, built with plain
-bpy and the helpers from scripts/scene_helpers.py. With the voxel style this file is replaced by the voxel example.
+bpy and the helpers from scripts/scene_helpers.py. With a style pack this file is replaced by the pack's example.
 Trial run:  cd ~/repos/<FILM> && ./film stills S00
 """
 import bpy

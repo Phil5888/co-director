@@ -8,8 +8,8 @@ Once per computer beforehand: install the programs (`INSTALLATION.md`); `./film 
 ```
 cd ~/repos/co-director && ./film new-project ~/repos/<FILM>
 ```
-Options: `--short` (short path, below), `--lang de` (film language; without it you are asked, default English), `--style voxel` (included
-style, default) or `--style own` (no voxel kit, you build the style per film), `--director NAME` (how you want to be addressed).
+Options: `--short` (short path, below), `--lang de` (film language; without it you are asked, default English), `--style voxel` (default),
+`papercut`, `felt`, `fur` (`styles/README.md`) or `own` (no kit, you build the style per film), `--director NAME` (how you want to be addressed).
 
 With the Claude plugin, the skill `/co-director:new-film` runs this command for you (`README.md`). The target may be an empty folder.
 
@@ -29,9 +29,9 @@ status markers (`[open]`, `[proposed]`, `[fixed]`) and verdict words stay Englis
 Terms in plain language (English and German): `GLOSSARY.md`.
 
 ## Style
-The process is independent of the look. `styles/voxel/` is the one included style pack (voxel kit, example scene). Checks in `tools/` are
-style-free; style-bound checks come with the style (voxel: `VoxelModel.check_overlaps`). With `--style own` the film gets the same build
-script and scene helpers but no voxel kit; more style packs will follow after a second film has been made with the process.
+The process is independent of the look. The style packs are in `styles/` (`voxel`, `papercut`, `felt`, `fur`; kit and example scene each,
+overview in `styles/README.md`). Checks in `tools/` are style-free; style-bound checks come with the style (voxel:
+`VoxelModel.check_overlaps`). With `--style own` the film gets the same build script and scene helpers but no kit.
 
 ## Short path for one-scene films
 For **one scene, at most 30 seconds, without world rules** (advert, greeting, test film): `./film new-project ~/repos/<FILM> --short`.
@@ -82,7 +82,7 @@ short path after the shots, before building.
 The storyboard checks framing, arrangement and mood. Movement and timing are checked by the layout animatic (P4).
 
 ## Style and references (briefing fields, every film)
-- **Style:** what should the film look like? Only the building-block style (voxel) is included; any other style is built per film and costs more.
+- **Style:** what should the film look like? Included are building blocks (voxel), paper-cut, needle felt and fur animals (`styles/README.md`); any other style is built per film and costs more.
 - **References:** ask for pictures, films, games or links for style and characters; file them in `references/style/`, `references/characters/`,
   sources in `references/SOURCES.md`. If the director wants their own style, encourage them to add example pictures (not required):
   a picture says more than a description. Without own references the director describes it in words and Claude searches for matching examples with
