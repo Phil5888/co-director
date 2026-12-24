@@ -9,7 +9,7 @@ Once per computer beforehand: install the programs (`INSTALLATION.md`); `./film 
 cd ~/repos/co-director && ./film new-project ~/repos/<FILM>
 ```
 Options: `--short` (short path, below), `--lang de` (film language; without it you are asked, default English), `--style voxel` (default),
-`papercut`, `felt`, `fur` (`styles/README.md`) or `own` (no kit, you build the style per film), `--director NAME` (how you want to be addressed).
+`papercut`, `felt` (`styles/README.md`) or `own` (no kit, you build the style per film), `--director NAME` (how you want to be addressed).
 
 With the Claude plugin, the skill `/co-director:new-film` runs this command for you (`README.md`). The target may be an empty folder.
 
@@ -29,7 +29,7 @@ status markers (`[open]`, `[proposed]`, `[fixed]`) and verdict words stay Englis
 Terms in plain language (English and German): `GLOSSARY.md`.
 
 ## Style
-The process is independent of the look. The style packs are in `styles/` (`voxel`, `papercut`, `felt`, `fur`; kit and example scene each,
+The process is independent of the look. The style packs are in `styles/` (`voxel`, `papercut`, `felt`; kit and example scene each,
 overview in `styles/README.md`). Checks in `tools/` are style-free; style-bound checks come with the style (voxel:
 `VoxelModel.check_overlaps`). With `--style own` the film gets the same build script and scene helpers but no kit.
 
@@ -74,7 +74,7 @@ Before real building starts, the director sees one picture per shot. Required in
 short path after the shots, before building.
 1. Claude builds only **placeholders** in the scene files: blocks in the right size and colour per character, thing and place, the light mood
    of the scene, no details, no movement. The cameras are already the real `SHOTS` and are reused later.
-2. `./film stills <SCENE>` per scene, one picture per shot; for large movement `"stills": 2` in the `SHOTS` entry (start and end).
+2. `./film stills <SCENE>` per scene, one picture per shot; for large movement or camera travel (`cam_to`) `"stills": 2` in the `SHOTS` entry (start and end).
 3. `./film storyboard` puts the sheet together: ID, picture, **what happens** and **what you hear** (columns `Action` and `Sound` in `story/SHOTS.md`).
 4. First the blind image critic, then the director, who answers per ID in the chat with "fine" or what is wrong. At most two fix rounds.
 5. After the OK the sheet is kept as `docs/story/STORYBOARD.png` and is `[fixed]`; later changes are handled like other changes.
@@ -82,7 +82,7 @@ short path after the shots, before building.
 The storyboard checks framing, arrangement and mood. Movement and timing are checked by the layout animatic (P4).
 
 ## Style and references (briefing fields, every film)
-- **Style:** what should the film look like? Included are building blocks (voxel), paper-cut, needle felt and fur animals (`styles/README.md`); any other style is built per film and costs more.
+- **Style:** what should the film look like? Included are building blocks (voxel), paper-cut and needle felt (`styles/README.md`); any other style is built per film and costs more.
 - **References:** ask for pictures, films, games or links for style and characters; file them in `references/style/`, `references/characters/`,
   sources in `references/SOURCES.md`. If the director wants their own style, encourage them to add example pictures (not required):
   a picture says more than a description. Without own references the director describes it in words and Claude searches for matching examples with

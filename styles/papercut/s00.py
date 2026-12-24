@@ -1,14 +1,14 @@
 """Example scene S00 (trial run for the paper-cut kit and build.py; not needed for the film and may be deleted).
 
 Shows the two things every scene needs: SHOTS and build(). A bird made of paper sheets with joints sits on a hill at night: moon glow,
-grass, drifting fog; the bird lifts its wing and turns its head.
+grass, drifting fog; the camera travels sideways, then the bird lifts its wing and turns its head.
 Trial run:  cd ~/repos/<FILM> && ./film stills S00
 """
 from scripts import papercut as pc
 from scripts import scene_helpers as h
 
 SHOTS = [
-    {"id": "S00-01", "dur": 1.0, "cam": (0, -4.2, 0.95), "target": (0, 0, 0.8), "lens": 45},
+    {"id": "S00-01", "dur": 1.0, "cam": (-0.45, -4.2, 0.95), "target": (-0.45, 0, 0.8), "lens": 45, "cam_to": (0.45, -4.2, 0.95), "stills": 2},
     {"id": "S00-02", "dur": 1.0, "cam": (0.1, -2.4, 0.8), "target": (0.05, 0, 0.62), "lens": 55},
 ]
 

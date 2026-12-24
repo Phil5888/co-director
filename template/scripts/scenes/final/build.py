@@ -8,6 +8,9 @@ Call (./film does it for you):
 A scene is one file scripts/scenes/final/<scene in lower case>.py (e.g. s01.py) with two things:
   SHOTS = [ {"id": "S01-01", "dur": 3.0, "cam": (x, y, z), "target": (x, y, z), "lens": 35}, ... ]   # shots one after another
   def build(): ...      # builds everything in the scene (bpy, scripts/voxelkit); light and world included
+Optional keys of a shot:
+  "cam_to": (x, y, z)   the camera glides there during the shot at even speed; it keeps looking the same way
+  "fstop": 2.0          blurs what is out of focus (smaller number = more blur), sharp at "focus": (x, y, z), default "target"
 Coordinates in metres: x right, y towards the back, z up (Blender). Example: scripts/scenes/final/s00.py.
 
 Outputs (folders from film.conf):
@@ -31,6 +34,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "scripts", "scenes", "final"))
 
 from scripts import renderkit as rk          # noqa: E402
+from scripts import scene_helpers            # noqa: E402
 
 
 def conf(name, default):
@@ -85,6 +89,20 @@ def main():
         s["f1"] = s["f0"] + round(s["dur"] * fps) - 1
         cam = rk.add_camera(s["cam"], s["target"], s.get("lens", 35), name=f"Cam_{s['id']}")
         cams[s["id"]] = cam
+        if s.get("cam_to"):                                  # camera travel
+            cam.keyframe_insert("location", frame=s["f0"])
+            cam.location = s["cam_to"]
+            cam.keyframe_insert("location", frame=s["f1"])
+            for fc in scene_helpers.iter_fcurves(cam):       # even speed, so that a walking figure keeps its place
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "LINEAR"
+        if s.get("fstop"):                                   # background blur
+            focus = bpy.data.objects.new(f"Focus_{s['id']}", None)     # an object, so the focus holds while the camera travels
+            focus.location = s.get("focus", s["target"])
+            scene.collection.objects.link(focus)
+            cam.data.dof.use_dof = True
+            cam.data.dof.aperture_fstop = s["fstop"]
+            cam.data.dof.focus_object = focus
         mk = scene.timeline_markers.new(s["id"], frame=s["f0"])
         mk.camera = cam
         t += s["dur"]

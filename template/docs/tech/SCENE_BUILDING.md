@@ -5,7 +5,7 @@ Status: draft.
 ## Structure
 | Part | File | Needs Blender? | Job |
 |---|---|---|---|
-| Shots | `SHOTS` in `scripts/scenes/final/sNN.py` | no | **single source** for camera, lens and duration per shot, as a literal list; `./film` generates `renders/shots.csv` from it |
+| Shots | `SHOTS` in `scripts/scenes/final/sNN.py` | no | **single source** for camera, lens and duration per shot (optional camera travel `cam_to` and background blur `fstop`, `focus`), as a literal list; `./film` generates `renders/shots.csv` from it |
 | Scene | `scripts/scenes/final/sNN.py` | yes | `build()`: everything in the scene (characters, props, light, world); example `s00.py` |
 | Build and render | `scripts/scenes/final/build.py` | yes | calls `build()`, sets cameras with timeline markers, stills, preview, final render |
 | Pre-check | `co-director/tools/precheck.py` | no | face to camera, line of sight, hidden prop (data: one `data/scenes/<SCENE>.json` per scene) |

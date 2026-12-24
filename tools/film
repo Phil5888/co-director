@@ -89,7 +89,7 @@ case "$CMD" in help|-h|--help|doctor|new-project) ;; *) need_film ;; esac
 case "$CMD" in
   help|-h|--help)
     cat <<'EOF_H'
-./film new-project TARGET [--short] [--lang XX] [--style voxel|papercut|felt|fur|own] [--director NAME]
+./film new-project TARGET [--short] [--lang XX] [--style voxel|papercut|felt|own] [--director NAME]
                                       Create a new film (template + copy of this package, git init);
                                       --short: one scene, at most 30 s, little paperwork
 ./film doctor                         Checks that everything is installed and says what to do for anything missing
@@ -364,7 +364,7 @@ EOF_H
     fi
     case "$DST/" in "$PKG"/*) echo "The film folder must be outside the package folder ($PKG)" >&2; exit 2 ;; esac
     case "$ST" in *[!a-z0-9_-]*|"") echo "--style: not a style name: '$ST'" >&2; exit 2 ;; esac
-    [ "$ST" = own ] || [ -d "$PKG/styles/$ST" ] || { echo "--style: $(ls "$PKG/styles" | tr '\n' ' ')or own, not '$ST'" >&2; exit 2; }
+    [ "$ST" = own ] || [ -d "$PKG/styles/$ST" ] || { echo "--style: $(cd "$PKG/styles" && ls -d */ | tr -d / | tr '\n' ' ')or own, not '$ST'" >&2; exit 2; }
     if [ -z "$FL" ] && [ -t 0 ]; then
       echo "Which language should the film be made in? Claude talks and writes the film documents in it."
       read -r -p "Language code (en, de, fr, es …) [en]: " FL || FL=""

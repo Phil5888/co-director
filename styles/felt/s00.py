@@ -1,6 +1,7 @@
 """Example scene S00 (trial run for the needle-felt kit and build.py; not needed for the film and may be deleted).
 
-Shows the two things every scene needs: SHOTS and build(). A felt chick next to a felt mushroom; it hops and lands again.
+Shows the two things every scene needs: SHOTS and build(). A felt chick next to a felt mushroom; it hops and lands again. The second
+shot is close, with a blurred background.
 Trial run:  cd ~/repos/<FILM> && ./film stills S00
 """
 from mathutils import Vector
@@ -10,7 +11,8 @@ from scripts import scene_helpers as h
 
 SHOTS = [
     {"id": "S00-01", "dur": 1.0, "cam": (0.5, -2.2, 0.95), "target": (0, 0, 0.32), "lens": 50},
-    {"id": "S00-02", "dur": 1.0, "cam": (-0.45, -1.5, 0.6), "target": (-0.17, 0, 0.32), "lens": 60},
+    {"id": "S00-02", "dur": 1.0, "cam": (-0.45, -1.5, 0.6), "target": (-0.17, 0, 0.32), "lens": 60,
+     "fstop": 1.4, "focus": (-0.2, -0.1, 0.4)},
 ]
 
 YELLOW, ORANGE, RED, CREAM, GREEN = (.85, .55, .05), (.80, .25, .02), (.55, .03, .02), (.85, .75, .55), (.12, .22, .08)
