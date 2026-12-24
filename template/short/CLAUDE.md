@@ -8,7 +8,8 @@ If the film grows beyond that, tell the director; then the full process applies.
 2. Always give complete commands: `cd ~/repos/<FILM> && ./film …` (`./film help`).
    At the start run `./film phase short` once and show the output in the chat (translated if the film language is not English).
 3. The director does not need to program or operate Blender. Light, sky, movement, bursts and text through `scripts/scene_helpers.py`
-   (with the voxel style: blocks, also `cylinder`, `blob`, and movable parts (`bio.build_movable`) through `scripts/voxelkit/`);
+   (with the voxel style: blocks, also `cylinder`, `blob`, and movable parts (`bio.build_movable`) through `scripts/voxelkit/`; other styles:
+   their kit in `scripts/`, see `co-director/styles/<STYLE>/README.md`);
    example `scripts/scenes/final/s00.py`. Own `bpy` code only when none of that fits, and then tell the director.
    Never call Blender directly: own scripts run with `./film blender SCRIPT.py`.
 4. `./film` starts Blender itself if it can be started here. Only otherwise (e.g. from a virtual machine) the job goes to the queue: then the

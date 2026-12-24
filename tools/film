@@ -89,7 +89,7 @@ case "$CMD" in help|-h|--help|doctor|new-project) ;; *) need_film ;; esac
 case "$CMD" in
   help|-h|--help)
     cat <<'EOF_H'
-./film new-project TARGET [--short] [--lang XX] [--style voxel|own] [--director NAME]
+./film new-project TARGET [--short] [--lang XX] [--style voxel|papercut|felt|fur|own] [--director NAME]
                                       Create a new film (template + copy of this package, git init);
                                       --short: one scene, at most 30 s, little paperwork
 ./film doctor                         Checks that everything is installed and says what to do for anything missing
@@ -158,7 +158,10 @@ EOF_H
     command -v claude >/dev/null && ok "Claude Code" || hint "claude not found in the terminal (not needed if you use the Claude app)"
     if [ "$IN_PKG" = 0 ]; then
       [ -f "$BUILD_SCRIPT" ] && ok "Build script: $BUILD_SCRIPT" || miss "Build script $BUILD_SCRIPT" "check BUILD_SCRIPT in film.conf"
-      if [ "${STYLE:-voxel}" = voxel ]; then [ -d scripts/voxelkit ] && ok "Voxel kit scripts/voxelkit" || hint "scripts/voxelkit is missing (only needed for the voxel style)"; fi
+      for p in "$PKG/styles/${STYLE:-voxel}"/*; do          # the kit of the film's style pack (none for "own")
+        k="$(basename "$p")"; case "$k" in README.md|s00.py|__pycache__|\*) continue ;; esac
+        [ -e "scripts/$k" ] && ok "Style kit scripts/$k" || hint "scripts/$k is missing (kit of the style ${STYLE:-voxel})"
+      done
       broken=0; n=0; for a in .claude/agents/*.md; do n=$((n + 1)); [ -f "$a" ] || broken=1; done
       [ "$n" -gt 0 ] && [ "$broken" = 0 ] && ok "Agents under .claude/agents" || hint "Film agents are missing under .claude/agents (co-director/film-agents/README.md)"
       git remote | grep -q . && ok "Backup: git remote set up" || hint "No git remote yet: the work only lives on this computer (can wait)"
@@ -344,7 +347,7 @@ EOF_H
     while [ $# -gt 0 ]; do case "$1" in
       --short) SHORTFILM=1; shift ;;
       --lang) FL="${2:-}"; shift 2 || { echo "--lang needs a value, e.g. --lang de" >&2; exit 2; } ;;
-      --style) ST="${2:-}"; shift 2 || { echo "--style needs a value: voxel or own" >&2; exit 2; } ;;
+      --style) ST="${2:-}"; shift 2 || { echo "--style needs a value: a folder name under styles/ or own" >&2; exit 2; } ;;
       --director) DIR="${2:-}"; shift 2 || { echo "--director needs a name" >&2; exit 2; } ;;
       -*) echo "Unknown option: $1" >&2; exit 2 ;;
       *) Z="$1"; shift ;;
@@ -360,7 +363,8 @@ EOF_H
         || { echo "Already exists and is not empty: $DST" >&2; exit 2; }
     fi
     case "$DST/" in "$PKG"/*) echo "The film folder must be outside the package folder ($PKG)" >&2; exit 2 ;; esac
-    case "$ST" in voxel|own) ;; *) echo "--style: voxel or own, not '$ST'" >&2; exit 2 ;; esac
+    case "$ST" in *[!a-z0-9_-]*|"") echo "--style: not a style name: '$ST'" >&2; exit 2 ;; esac
+    [ "$ST" = own ] || [ -d "$PKG/styles/$ST" ] || { echo "--style: $(ls "$PKG/styles" | tr '\n' ' ')or own, not '$ST'" >&2; exit 2; }
     if [ -z "$FL" ] && [ -t 0 ]; then
       echo "Which language should the film be made in? Claude talks and writes the film documents in it."
       read -r -p "Language code (en, de, fr, es …) [en]: " FL || FL=""
@@ -381,9 +385,15 @@ EOF_H
     fi
     rm -rf "$DST/short"
     mkdir -p "$DST"/jobs/{pending,running,done} "$DST/renders" "$DST/scripts/tools" && touch "$DST"/jobs/{pending,running,done}/.gitkeep
-    # style pack: voxel brings its kit and its example scene, "own" keeps the plain Blender example from the template
-    if [ "$ST" = voxel ]; then
-      cp -R "$PKG/styles/voxel/voxelkit" "$DST/scripts/voxelkit" && cp "$PKG/styles/voxel/s00.py" "$DST/scripts/scenes/final/s00.py" || exit 1
+    # style pack: its kit goes to scripts/, its s00.py replaces the plain Blender example of the template ("own" keeps that one)
+    if [ "$ST" != own ]; then
+      for p in "$PKG/styles/$ST"/*; do
+        case "$(basename "$p")" in
+          README.md|__pycache__) ;;
+          s00.py) cp "$p" "$DST/scripts/scenes/final/s00.py" || exit 1 ;;
+          *) cp -R "$p" "$DST/scripts/" || exit 1 ;;
+        esac
+      done
       find "$DST/scripts" -name __pycache__ -type d -prune -exec rm -rf {} +
     fi
     ABS="$(cd "$DST" && pwd)"; SHOWDIR="$ABS"

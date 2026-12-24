@@ -1,6 +1,6 @@
 # Style pack: voxel
 
-The one style that is included: characters, props and places from coloured cubes, built by Python scripts.
+The default style: characters, props and places from coloured cubes, built by Python scripts.
 
 | Part | Content |
 |---|---|
@@ -14,5 +14,4 @@ The one style that is included: characters, props and places from coloured cubes
 `./film new-project … --style voxel` (default) copies `voxelkit/` to the film's `scripts/voxelkit/`. The kit uses the style-free
 `scripts/renderkit.py` for cameras and render set-up.
 
-**Style-bound checks** live here (`VoxelModel.check_overlaps`); the checks in `tools/` are style-free. Further style packs follow once a
-second film has been made with the process.
+**Style-bound checks** live here (`VoxelModel.check_overlaps`); the checks in `tools/` are style-free. Other packs: `styles/README.md`.
