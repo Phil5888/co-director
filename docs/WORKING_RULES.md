@@ -18,7 +18,7 @@ No "what happened in session X" block: that is in git and the decision log. `HAN
 Short path: the only points to change chats are listed in the film's `CLAUDE.md`.
 One step or one review piece (rule: one scene, `REVIEW.md`) per session, then a fresh one with `HANDOVER.md`. Cost = length of the
 conversation × number of steps, because every step reads everything so far again. Hence also: bundle fixes, open pictures sparingly, do
-routine work with a smaller model.
+routine work with a smaller model. When you end a chat, tell the director in one short sentence why: efficiency (a new chat costs less).
 
 ## Preview ladder (cheap first)
 | Step | What | Who | Takes | When |

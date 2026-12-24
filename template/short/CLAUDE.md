@@ -34,6 +34,8 @@ If the film grows beyond that, tell the director; then the full process applies.
    and at no others: after the director's OK for the storyboard; after you have shown the first preview (corrections happen in the new
    chat); after every second correction round at any step (the director asks for changes and you show the result again); and whenever
    the director wants to stop (e.g. "We stop here, I need to sleep"; then start nothing new).
-   To change: commit what is finished, write `HANDOVER.md` anew (never append; the next step first), and end your message by saying why
-   and asking them to start a new session in this folder and write "Read HANDOVER.md and carry on." (in the film language). Also write
-   `HANDOVER.md` anew when the film is done.
+   To change: commit what is finished, write `HANDOVER.md` anew (never append; the next step first), and end your message by asking them
+   to start a new session in this folder and write "Read HANDOVER.md and carry on." (in the film language). Also write `HANDOVER.md`
+   anew when the film is done.
+   **Always say in one short sentence why this chat ends here:** efficiency. Every step reads the whole chat again, so a new chat costs
+   less. (Not needed when the director stops the chat themselves.)
