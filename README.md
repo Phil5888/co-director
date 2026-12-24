@@ -86,8 +86,7 @@ Details: [docs/INSTALLATION.md](docs/INSTALLATION.md). Sound (beta, longer films
 
 ## 2. Add the plugin (once)
 **In the Claude app:** choose **Plugins** in the sidebar (or **Customize**, then **Plugins**), then **Add** → **Add marketplace**, enter
-`Phil5888/co-director` and add **co-director** from it. While the repository is private, the app asks you to connect GitHub, and only people
-with access to the repository can add it.
+`Phil5888/co-director` and add **co-director** from it.
 
 **Or in the Terminal**, if you have `claude` installed there:
 ```bash
