@@ -15,8 +15,21 @@ copies everything except `README.md`, `demo.jpg` and `s00.py` to the film's `scr
 
 ## Adding a style
 Develop the look first (`docs/NEW_STYLE.md`), then pack it.
-Kit module(s) without anything about one particular film, `s00.py` (two shots, shows the kit), `README.md`. The folder name is the style
-name (lower case). Try it: `./film new-project /tmp/trial --short --lang en --style <name>`, then `./film stills S00` in the trial film.
+Kit module(s) without anything about one particular film, `s00.py`, `README.md`. The folder name is the style name (lower case).
+
+**The shared format** (`felt` is the first pack that follows it; `voxel` and `papercut` do not yet):
+| The pack brings | As |
+|---|---|
+| a character ready to use and to copy | `figure(name, pos, …)` returning a `Figure` (`scripts/figure.py`): joints `body`, `head`, `arm_l`, `arm_r`, `leg_l`, `leg_r`; expressions neutral, happy, sad, surprised; `turn`, `walk`, `face`, `pose` |
+| a set with the light that suits the style | `stage("day"\|"evening"\|"night")`, plus simple props such as `tree(pos)` |
+| colours | `"#rrggbb"` as on screen, everywhere (`scene_helpers.linear` converts) |
+| the shared test scene | `s00.py` as in `felt`: walk in beside a tree, four expressions; only the kit import differs |
+| short rules | in `README.md`, "What makes … read well": light, faces, what spoils the look |
+
+A plain set is enough; detailed backgrounds are built per film. Judge a new or changed pack on the test scene (stills and a short clip of
+the walk) before it is merged.
+
+Try it: `./film new-project /tmp/trial --short --lang en --style <name>`, then `./film stills S00` in the trial film.
 
 Add a `demo.jpg` (16:9, the name of the style in a corner) and join all demo pictures into `overview.jpg`, which is shown when the director
 is asked for a style (one more input and `scale` per new style):

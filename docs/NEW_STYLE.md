@@ -89,5 +89,6 @@ characters, names, logos or music. Reference pictures never go into the film or 
   normal phases, and the test figure becomes the start of the character sheet.
 - **Stop rule:** if two rounds shown to the director bring no visible improvement on a feature, say honestly what the technique cannot do
   and offer: another technique, a simpler style, or accept it as it is. Do not keep polishing.
-- **Keeping it:** a style worth reusing can become a style pack (`styles/README.md`, "Adding a style"): code, example scene and the values
-  of the style sheet, without any reference picture and without anything from the one film.
+- **Keeping it:** a style worth reusing can become a style pack (`styles/README.md`, "Adding a style": shared format for character, set,
+  colours and test scene), with the values of the style sheet, without any reference picture and without anything from the one film.
+  Building the test figure as a `Figure` (`scripts/figure.py`) from the start makes this easy.
