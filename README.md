@@ -12,7 +12,9 @@ You say what you want to see. Claude builds the film, shows you pictures and ask
 You do **not need to program, read code or operate Blender**. You are the director, Claude is your co-director.
 
 For the first film: **one scene, at most 30 seconds** (the "short path"). Three styles come with it: blocks (voxel, the
-easiest start), paper-cut and needle felt. The film itself can be in any language you choose.
+easiest start), paper-cut and needle felt. For a look of your own, or one like a film you know, Claude offers reference pictures
+to choose from and puts them beside its own pictures until you are happy ([docs/NEW_STYLE.md](docs/NEW_STYLE.md), new and not yet used on a
+whole film). The film itself can be in any language you choose.
 
 > **Status:** work in progress. You do not have to program, but installing the programs once may still need the Terminal. The process was
 > developed on one film, in German, and translated afterwards. Films have only been made with it on macOS. Neither the English version nor

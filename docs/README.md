@@ -7,6 +7,7 @@ New film: `./film new-project ~/repos/<FILM>` (template: `../template/`, tools: 
 | File | Content | When |
 |---|---|---|
 | `STEP_SIZES.md` | what Claude does alone, what is presented, where the director decides beforehand; stop rules | at the start of every step |
+| `NEW_STYLE.md` | a look of its own: reference pictures to choose from, comparison sheet, sign-off | film with `--style own`, or a new style pack |
 | `OPTIONS.md` | per step: what the director can do and choose (`./film phase`) | when entering a step |
 | `NEW_PROJECT.md` | creating a film, short path, phases P0–P8 with sign-offs | start of a film |
 | `REVISION.md` | revising a finished or nearly finished film after critique | when there is critique |

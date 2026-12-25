@@ -31,7 +31,8 @@ Terms in plain language (English and German): `GLOSSARY.md`.
 ## Style
 The process is independent of the look. The style packs are in `styles/` (`voxel`, `papercut`, `felt`; kit and example scene each,
 overview in `styles/README.md`). Checks in `tools/` are style-free; style-bound checks come with the style (voxel:
-`VoxelModel.check_overlaps`). With `--style own` the film gets the same build script and scene helpers but no kit.
+`VoxelModel.check_overlaps`). With `--style own` the film gets the same build script and scene helpers but no kit, and the look is
+developed **before** characters and storyboard: `NEW_STYLE.md` (reference pictures, comparison sheet, sign-off).
 
 ## Short path for one-scene films
 For **one scene, at most 30 seconds, without world rules** (advert, greeting, test film): `./film new-project ~/repos/<FILM> --short`.
@@ -39,6 +40,7 @@ For **one scene, at most 30 seconds, without world rules** (advert, greeting, te
 | Step | Result | Sign-off |
 |---|---|---|
 | 1 Briefing | `docs/BRIEFING.md` (below) | director |
+| Own style only | test figure and comparison sheet (`NEW_STYLE.md`) | director |
 | 2 Characters (only if there are any) | one picture per character (below "Character sheet") | director |
 | 3 Shots | a table in `docs/story/SHOTS.md` | director |
 | 4 Storyboard | sheet with one rough picture per shot (below) | director |
@@ -85,8 +87,8 @@ The storyboard checks framing, arrangement and mood. Movement and timing are che
 - **Style:** what should the film look like? Included are building blocks (voxel), paper-cut and needle felt (`styles/README.md`); any other style is built per film and costs more.
 - **References:** ask for pictures, films, games or links for style and characters; file them in `references/style/`, `references/characters/`,
   sources in `references/SOURCES.md`. If the director wants their own style, encourage them to add example pictures (not required):
-  a picture says more than a description. Without own references the director describes it in words and Claude searches for matching examples with
-  a browser on the director's computer, files them with their source and lets the director choose.
+  a picture says more than a description. Without own pictures, or with only a title, Claude searches the web and offers a numbered sheet to
+  choose from (`./film style fetch`, `NEW_STYLE.md` "Reference pictures").
 
 ## Phases and sign-offs
 | Phase | Result | Signed off when … | Skills / agents |

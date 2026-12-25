@@ -11,6 +11,13 @@ The rules behind it: `STEP_SIZES.md` and `NEW_PROJECT.md`. When something change
 **You decide:** whether the page is right, and whether to take the short path (one scene, at most 30 s) or the full process.
 **Options:** Claude can search the web for references and let you pick.
 
+## style · A style of your own
+**You:** say what the film should look like (a model, or your own idea) and pick reference pictures from a numbered sheet.
+**Claude:** reads from the pictures what makes the style, builds one test figure and puts it beside the references, enlarged.
+**You get:** a comparison sheet (reference, last time, now). Answer by row number, for example "2: brows too thick".
+**You decide:** when the look is right. A short movement test comes before that.
+**Options:** another technique, a simpler style, or an included one, if the look cannot be reached.
+
 ## p0 · Idea and scope
 **You:** answer questions about logline, tone, length, number of scenes, characters, places and audience.
 **Claude:** does nothing alone here.

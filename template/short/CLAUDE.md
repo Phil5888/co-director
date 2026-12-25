@@ -23,7 +23,9 @@ If the film grows beyond that, tell the director; then the full process applies.
    `./film comments --implemented ID --answer "…"`, then `./film correction-end S01`.
    **Check renders and other background commands:** say how long it should take, look with `./film running` after that time and whenever
    the director writes. Past twice the time or `STUCK`: find out why, stop, fix, tell the director.
-5. If there are characters: after the briefing the character sheet (`co-director/docs/NEW_PROJECT.md` "Character sheet in the short path"),
+5. Own style (`STYLE="own"` in `film.conf`): right after the briefing develop the look with `co-director/docs/NEW_STYLE.md` (at the start
+   `./film phase style`); characters and storyboard follow its sign-off.
+   If there are characters: after the briefing (and the style) the character sheet (`co-director/docs/NEW_PROJECT.md` "Character sheet in the short path"),
    continue only after the director's OK. Before the real build the storyboard ("Storyboard before building"): placeholders only,
    `./film stills S01`, `./film storyboard`, image critic, director's OK. Only then details and movement.
    Before every preview `./film check S01`; afterwards `./film stills-check S01` and a contact sheet `./film sheet S01 --frames 3`.

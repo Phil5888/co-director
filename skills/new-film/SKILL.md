@@ -37,9 +37,11 @@ Leave out `--short` for a longer film. Always pass `--lang`, otherwise the comma
 told you how they want to be addressed.
 
 ## 4. Own style: collect example pictures
-Only with `--style own`: open the folder for them (`open "<folder>/references/style"`), ask them to drag their pictures into it or to send
-links, and to say what they like about each. Note source and that remark in `<folder>/references/SOURCES.md`. If they have none, offer to
-search for examples as described in `<folder>/references/README.md`, and go on.
+Only with `--style own`: ask "Is there something your film should look like?" If they have pictures, open the folder for them
+(`open "<folder>/references/style"`), ask them to drag them in and to say what they like about each; note source and remark in
+`<folder>/references/SOURCES.md`. Otherwise search the web and let them choose from a numbered sheet:
+`cd "<folder>" && ./film style fetch "<page or picture address>" …`, then `./film style pick <numbers>`. The whole way to the new look is in
+`<folder>/co-director/docs/NEW_STYLE.md`; it comes right after the briefing.
 
 ## 5. Hand over
 - **The film folder is the current folder:** read `HANDOVER.md` and `CLAUDE.md` now and start the briefing. Do not ask for a new session

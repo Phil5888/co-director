@@ -74,6 +74,7 @@ What the director gets to read when a phase starts: `OPTIONS.md` (`./film phase 
 | Phase | Level A (alone) | Level B (present) | Level C (ask first) |
 |---|---|---|---|
 | Briefing (before P0) | fill it in, assessment | read the page, OK | missing facts |
+| Own style (`NEW_STYLE.md`) | research, search for pictures, compare and fix between two showings | reference choice, comparison sheet, movement test | model or own idea, the three features that matter, technique |
 | P0 Idea, scope | – | – | everything |
 | P1 Story | run rule checker and blind critic | findings | story, rules, motives, decision per gap |
 | P2 Characters, places (rough) | rig, dimensions, fit check character ↔ place | size comparison, site plan | design, proportions |

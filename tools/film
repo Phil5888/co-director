@@ -105,6 +105,10 @@ case "$CMD" in
 ./film sheet-film [FOLDER]            One image per shot, whole film, IDs only (final render) → renders/sheets/sheet_film.png
 ./film storyboard [SCENE…]            Storyboard sheet from the stills (ID, image, what happens, what you hear) → renders/sheets/storyboard.png
 ./film variants IMAGE… --labels a,b   Contact sheet of variant images
+./film style fetch "URL"… [--new]     New style: reference pictures from the web as a numbered sheet to choose from
+./film style pick N… [--to characters] [--note TEXT]   Keep the chosen ones in references/, with their source
+./film style compare [LIST]           Reference beside our picture, enlarged (references/COMPARE.csv) → renders/sheets/style_compare.png
+./film style seen                     Remember the shown state: the next sheet puts it beside the new one
 ./film compare OLD NEW                Before/after for the image critic: two sheets (A/B swapped) and a key → renders/sheets/compare_*
 ./film color-script                   Color script: key shot per scene with color strip, brightness, warmth → renders/sheets/color_script.png
 ./film review [FOLDER] [--port N]     Watch the film in the browser and comment on the picture (default: scene folders and contact sheets)
@@ -277,6 +281,15 @@ EOF_H
     export_shots
     run python3 -I "$MT/storyboard.py" --shots "$SHOTS_CSV" --text "${SHOTS_TEXT:-docs/story/SHOTS.md}" --stills "$PREVIEW_DIR/stills" -o "$SHEET_DIR/storyboard.png" "$@" ;;
   variants) run python3 -I "$MT/contact_sheet.py" images "$@" -o "$SHEET_DIR/sheet_variants.png" ;;
+  style)   # sheets for developing a new style (docs/NEW_STYLE.md)
+    K="${1:-}"; shift || true
+    case "$K" in
+      fetch)   run python3 -I "$MT/style_sheet.py" fetch -o "$SHEET_DIR/reference_choice.png" "$@" ;;
+      pick)    run python3 -I "$MT/style_sheet.py" pick "$@" ;;
+      compare) run python3 -I "$MT/style_sheet.py" compare -o "$SHEET_DIR/style_compare.png" --state "$RENDERS_DIR/style_compare" "$@" ;;
+      seen)    run python3 -I "$MT/style_sheet.py" seen --state "$RENDERS_DIR/style_compare" ;;
+      *) echo "./film style fetch \"URL\"… | pick N… | compare [LIST] | seen (co-director/docs/NEW_STYLE.md)" >&2; exit 2 ;;
+    esac ;;
   compare) [ -n "${2:-}" ] || { echo "./film compare OLD_FOLDER NEW_FOLDER" >&2; exit 2; }
     run python3 -I "$MT/contact_sheet.py" compare "$1" "$2" -o "$SHEET_DIR/compare" ;;
   assemble)
