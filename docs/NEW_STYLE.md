@@ -12,7 +12,7 @@ Both ways end in the same two things: **a fixed target in pictures** and a **com
 |---|---|
 | Yes, a film, a series, a game, an artist | way A |
 | No, I have my own idea | way B |
-| I don't know | show the included styles as pictures first (`styles/README.md`); if none fits, way B |
+| I don't know | show the included styles first (`styles/overview.jpg`, one demo picture each); if none fits, way B |
 | Like X, but … | way A for X; each "but" becomes its own line in the style sheet |
 
 While talking: one question at a time; **show instead of asking** (three pictures to choose from rather than "how should the shadows be?");

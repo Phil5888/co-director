@@ -4,6 +4,9 @@ Status: `[open]` (after the director's OK: `[fixed]` with date)
 
 The rough plan, the first step of every film, before P0. One page, in everyday language.
 
+**Before asking about the style,** show the demo picture of each included style (`open co-director/styles/overview.jpg`) and name the
+film's current one (`STYLE` in `film.conf`).
+
 **How Claude fills it in:** the director tells freely what they have in mind. Claude writes it down and asks only what is still missing, one
 question at a time. If the director wants their own style or names a model, and `references/style/` is empty, encourage them to put example
 pictures there (open the folder for them) or offer pictures from a web search to choose from (`co-director/docs/NEW_STYLE.md`): a picture
