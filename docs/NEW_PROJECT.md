@@ -54,7 +54,8 @@ Dropped: story with W/M, screenings, change log, roadmap, blocks, branches (comm
 
 ### Character sheet in the short path
 If there are characters, the director sees them after the briefing and **before** shots and storyboard.
-1. Claude builds them in `scripts/scenes/final/characters.py`, one build function per character, with `SHOTS` (one entry per picture, ID
+1. Claude builds them in `scripts/scenes/final/characters.py`, one build function per character (where the style kit has `figure()`,
+   start from it or a copy of it, so that joints, expressions and walk are there), with `SHOTS` (one entry per picture, ID
    `FIG-<name>`, for variants `FIG-<name>-a` and `-b`, `dur` 1.0) and `build()`, which places the characters at least 5 m apart so that none
    shows in another's picture. The whole figure from slightly in front and to the side, face recognisable, bright calm background.
    Variants (at most two) only if the director wants them or the briefing is open.

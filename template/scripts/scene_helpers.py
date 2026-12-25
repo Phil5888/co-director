@@ -14,6 +14,17 @@ from mathutils import Vector
 FPS = 24
 
 
+def linear(color):
+    """A colour as written everywhere in the style kits: "#rrggbb" as it looks on screen. Returns the linear (r, g, b) Blender
+    computes with; a tuple is taken to be linear already."""
+    if not isinstance(color, str):
+        return tuple(color)
+    c = color.lstrip("#")
+    if len(c) != 6:
+        raise ValueError(f"colour must look like #rrggbb, not {color!r}")
+    return tuple(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in (int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)))
+
+
 def frame_at(second, fps=FPS):
     return 1 + round(second * fps)
 
@@ -40,7 +51,7 @@ def sky(color=(0.7, 0.8, 0.95), strength=0.6):
     w = bpy.data.worlds.new("Sky")
     w.use_nodes = True
     bg = w.node_tree.nodes["Background"]
-    bg.inputs["Color"].default_value = (*color, 1)
+    bg.inputs["Color"].default_value = (*linear(color), 1)
     bg.inputs["Strength"].default_value = strength
     bpy.context.scene.world = w
     return w
@@ -49,7 +60,7 @@ def sky(color=(0.7, 0.8, 0.95), strength=0.6):
 def _light(kind, name, strength, color):
     data = bpy.data.lights.new(name, kind)
     data.energy = strength
-    data.color = color
+    data.color = linear(color)
     obj = bpy.data.objects.new(name, data)
     bpy.context.scene.collection.objects.link(obj)
     return obj
@@ -100,6 +111,7 @@ def material(name, color, glow=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
+    color = linear(color)
     b.inputs["Base Color"].default_value = (*color, 1)
     if glow:
         b.inputs["Emission Color"].default_value = (*color, 1)
