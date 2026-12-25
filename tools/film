@@ -163,7 +163,7 @@ EOF_H
     if [ "$IN_PKG" = 0 ]; then
       [ -f "$BUILD_SCRIPT" ] && ok "Build script: $BUILD_SCRIPT" || miss "Build script $BUILD_SCRIPT" "check BUILD_SCRIPT in film.conf"
       for p in "$PKG/styles/${STYLE:-voxel}"/*; do          # the kit of the film's style pack (none for "own")
-        k="$(basename "$p")"; case "$k" in README.md|s00.py|__pycache__|\*) continue ;; esac
+        k="$(basename "$p")"; case "$k" in README.md|s00.py|demo.jpg|__pycache__|\*) continue ;; esac
         [ -e "scripts/$k" ] && ok "Style kit scripts/$k" || hint "scripts/$k is missing (kit of the style ${STYLE:-voxel})"
       done
       broken=0; n=0; for a in .claude/agents/*.md; do n=$((n + 1)); [ -f "$a" ] || broken=1; done
@@ -402,7 +402,7 @@ EOF_H
     if [ "$ST" != own ]; then
       for p in "$PKG/styles/$ST"/*; do
         case "$(basename "$p")" in
-          README.md|__pycache__) ;;
+          README.md|demo.jpg|__pycache__) ;;
           s00.py) cp "$p" "$DST/scripts/scenes/final/s00.py" || exit 1 ;;
           *) cp -R "$p" "$DST/scripts/" || exit 1 ;;
         esac

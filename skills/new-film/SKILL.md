@@ -25,7 +25,10 @@ wait. Go on only when nothing is missing.
 ## 2. Ask, one question at a time (skip what they already said)
 1. **Film language** (suggest the one they write in): a code such as `en`, `de`, `pt-BR`.
 2. **Length:** for a first film one scene of at most 30 seconds (recommended), or longer.
-3. **Look:** blocks (`voxel`, recommended for a first film), paper-cut (`papercut`), needle felt (`felt`) or their own style (`own`).
+3. **Look:** show before you ask: one demo picture per included style, side by side and labelled
+   (`open "${CLAUDE_PLUGIN_ROOT}/styles/overview.jpg"`; if they cannot see their computer's screen from where they chat, send them the
+   picture as a file). Then ask: blocks (`voxel`, recommended for a first film), paper-cut (`papercut`), needle felt (`felt`) or their own
+   style (`own`).
    For their own style, encourage them to add example pictures (screenshots, film stills,
    drawings or links): a picture says more than a description. They are not required.
 4. **Folder:** if the current folder is empty (`.claude` and `.DS_Store` do not count), offer to use it; otherwise propose
