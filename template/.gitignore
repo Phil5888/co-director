@@ -31,3 +31,13 @@ HANDOVER.md
 
 # Local input from people (raw critique, originals, names; recorded in docs/feedback/)
 human_input/
+
+# Reference pictures are other people's work: for looking only, never in git (./film backup copies them)
+references/candidates/
+references/**/*.[pP][nN][gG]
+references/**/*.[jJ][pP][gG]
+references/**/*.[jJ][pP][eE][gG]
+references/**/*.[wW][eE][bB][pP]
+references/**/*.[gG][iI][fF]
+references/**/*.[mM][pP]4
+references/**/*.[mM][oO][vV]
