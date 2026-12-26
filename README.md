@@ -23,6 +23,7 @@ Your own short animated film with Blender and Claude.
 - ["Insects"](https://www.youtube.com/watch?v=M04EUoycScw) (anime)
 - ["The Firefly"](https://www.youtube.com/watch?v=_9xqjuztflk) (paper-cut)
 - ["The Dandelion"](https://www.youtube.com/watch?v=EJdpJiJUeSc) (needle felt)
+- ["The Red Thread"](https://www.youtube.com/watch?v=scfT83E4Dr8) (a watercolor look of its own, not one of the included styles)
 
 You say what you want to see. Claude builds the film, shows you pictures and asks before it goes on.
 You do **not need to program, read code or operate Blender**. You are the director, Claude is your co-director.
