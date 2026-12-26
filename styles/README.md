@@ -23,7 +23,7 @@ Kit module(s) without anything about one particular film, `s00.py`, `README.md`.
 | a character ready to use and to copy | `figure(name, pos, …)` returning a `Figure` (`scripts/figure.py`): joints `body`, `head`, `arm_l`, `arm_r`, `leg_l`, `leg_r`; expressions neutral, happy, sad, surprised; `turn`, `walk`, `face`, `pose` |
 | a set with the light that suits the style | `stage("day"\|"evening"\|"night")`, plus simple props such as `tree(pos)` |
 | colours | `"#rrggbb"` as on screen, everywhere (`scene_helpers.linear` converts) |
-| the shared test scene | `s00.py` as in `felt`: walk in beside a tree, four expressions; only the kit import differs |
+| the shared test scene | `s00.py` as in `felt`: walk in beside a tree, four expressions; only the kit import differs. `SHOTS` must be a literal list (numbers and texts only, no names, no calculations, no `**`): `./film check` reads it without running the file and otherwise stops for every scene of the film |
 | short rules | in `README.md`, "What makes … read well": light, faces, what spoils the look |
 
 A plain set is enough; detailed backgrounds are built per film. Judge a new or changed pack on the test scene (stills and a short clip of
