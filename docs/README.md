@@ -14,7 +14,8 @@ New film: `./film new-project ~/repos/<FILM>` (template: `../template/`, tools: 
 | `CHANGES.md` | levels L0–L7, change request, impact analysis, way back to earlier phases | at every change to signed-off work |
 | `CRITIQUE.md` | story and image critique: runs, inputs, comparison | at every critique run |
 | `SOUND.md` | edit and sound (P8): timing lock, preview cut, sound list, checks, listening | from picture lock on |
-| `REVIEW.md` | review in the browser: comments on the picture, folders, flow | whenever the director reviews renders or sheets |
+| `REVIEW.md` | review in the browser: file tree, comments on the picture, jobs tab, flow | whenever the director reviews renders or sheets |
+| `RENDERS.md` | layout of the `renders/` folder: which folder holds what, naming rules | before creating a new folder under `renders/` |
 
 General working rules (start and end of a session, who renders, commits): `WORKING_RULES.md`; render loop: `LOOP.md`; building and measuring
 with the Blender MCP: `BLENDER_MCP.md`; shape of the handover: `HANDOVER_TEMPLATE.md`; installing: `INSTALLATION.md`; terms in plain

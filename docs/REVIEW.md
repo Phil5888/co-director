@@ -42,6 +42,7 @@ the recommended model (switch there first) or whether the simple and the hard co
 | "No connection" on the page | double-click "Start film.command" |
 | Comment stays on "waiting for render" | Is the queue window still open? Check: `cd ~/repos/<FILM> && ./film queue-status` |
 | Notification "Render failed" | tell Claude which scene |
+| Not sure what is running or why nothing happens | tab **Jobs** |
 | Scene shows purple "✎ being fixed" | a session is working on it; what it does is shown in the message line on top and on the right. Wait |
 | Scene shows "✎ stale?" | marker not renewed for 3 h. If no session is working on it any more: "Remove marker" on the right |
 | No notifications (macOS) | System Settings → Notifications → allow "Script Editor" |
@@ -174,11 +175,20 @@ the start time, and refreshes every 3 s. Variants (`S03_fog`) show the marker of
 `./film comments S03` reports an active marker first: if another session is already working on the scene, change nothing and report it.
 
 ## What the page shows
-- **Scenes and variants** from the scene folder, **contact sheets** and colour script from the sheet folder.
+- **A tree of all files** on the left: the film's `renders/` folder with every subfolder and file (layout: `RENDERS.md`). The arrow opens or
+  closes a folder, a click on the name shows the scene, video or picture; a scene folder (video + `frames/`) is one scene, a click on a frame file
+  opens that frame. The page always opens the folders down to the scene you are looking at and remembers which ones were open. The numbers
+  next to the names are the same as before (open comments, "check", "?" waiting for you, "new", ✓ reviewed); a closed folder adds up everything inside it
+  ("0/25 ✓" = reviewed scenes). Every entry shows when it was written (today only the time; the full date on hover), and the line under the picture says when the scene was rendered. Files the page cannot show (`.md`, `.csv`, sound) are listed in grey. A folder with very many files shows the first 400 and a button for the rest.
+  "All scenes back to back", Page ↑ ↓ and "Compare with …" work within the folder of the scene you opened.
+- **Tab "Jobs"** (top left; the number is what is running): everything going on right now, one card each: the job of the render queue (progress, time
+  left, **log** on a click), Blender runs that were started outside of the queue, **sessions fixing a scene** (the markers below), what is waiting in the
+  queue, and the last 15 finished jobs (failed ones in red, **Log** shows the end of the output). A click on the status bar under the tabs opens it as well.
+  The page refreshes every 3 s.
 - **From the sheet to the frame:** clicking a tile opens shot and frame in the scene; comment there; "To sheet" goes back. Shift + click comments
   the sheet itself. If the sheet shows an older version, the page says so.
-- **Folders:** every other folder under `renders/` with videos or pictures. You can comment there too; `./film comments` finds everything under `renders/`.
-- **Other folder:** "Choose folder" top left or `cd ~/repos/<FILM> && ./film review FOLDER`.
+- **Every folder under `renders/`** can be reviewed and commented on; `./film comments` finds everything under `renders/`. A folder outside
+  `renders/`: `cd ~/repos/<FILM> && ./film review FOLDER`; it then appears as a second root of the tree.
 - **Compare with …:** another version of the same scene runs in sync on the left. You comment on the right, in the current one.
 - **Sound:** if the sound folder has a file with the name of the video (`S01.mp4` ↔ `renders/sound/S01.wav`, from `./film sound-mix`), it plays
   in sync; also for the whole film in the folder `cut` (`./film sound-mix film`). Comments can carry a **time span** (`span`);

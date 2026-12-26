@@ -22,7 +22,9 @@ To continue later: new session in this folder, "Read HANDOVER.md and carry on."
 |---|---|
 | `docs/BRIEFING.md` | your plan on one page |
 | `references/` | models (pictures, links), optional |
+| `renders/scenes/` | the latest preview of every scene (video + single frames) |
 | `renders/sheets/` | overview pictures to look at |
 | `renders/final/` | the finished film |
+| `renders/` as a whole | everything rendered; the review tool shows it as a tree (layout: `co-director/docs/RENDERS.md`) |
 | `Start film.command` | double-click: watch and comment the film in the browser |
 | `HANDOVER.md`, `CLAUDE.md` | state and rules for Claude |
