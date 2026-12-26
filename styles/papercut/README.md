@@ -4,10 +4,17 @@ Flat sheets of matt paper with a fine grain, lying in layers one behind the othe
 
 | Part | Content |
 |---|---|
-| `papercut.py` | `paper` material, `sheet` (rounded outline with pivot, holes, parent), `turn` a joint, `glow` (moon, window), `fog` with `drift`, `grass` |
-| `s00.py` | example scene: a jointed paper bird on a hill at night |
+| `papercut.py` | ready to use: `figure` (paper animal with joints and four expressions, seen from the side), `stage` (sky with sun or moon, hill, ground for day, evening, night), `tree`. Building blocks: `paper` material, `sheet` (rounded outline with pivot, holes, parent), `disc` and `stroke` (outlines of circles and drawn lines), `turn` a joint, `glow` (moon, window), `fog` with `drift`, `grass` |
+| `s00.py` | the shared test scene: a character walks in beside a tree and shows the four expressions |
 
+- Format of characters and the test scene, shared by all styles: `styles/README.md`, `scripts/figure.py`.
 - The picture plane is x (right) / z (up) and the camera looks towards +y. Depth comes from layers, not from turning the camera.
 - Outlines are lists of `(x, z)` points in metres; `(x, z, 0)` keeps a corner sharp, all other points are rounded.
-- Set `bpy.context.scene.eevee.taa_render_samples = 32` in `build()`: flat paper needs no more.
-- Poses, walk cycles and the characters themselves belong to the film.
+
+## What makes paper-cut read well
+- Characters are drawn in profile. `turn(90)` faces right, `turn(-90)` mirrors to the left; `turn(0)` keeps the side they had.
+- Colours stay as written: `stage` switches the view transform to "Standard". With own sets do the same, and keep sky light plus
+  sun at about 1 on a sheet, otherwise light colours burn out.
+- Faces are cut shapes a few millimetres in front of the head. Eyes and mouth must be large and dark; thin lines vanish in wide shots.
+- Keep the far layers well back (about 1.5 m) and the sun soft, so that the shadows of the figures do not look like second figures.
+- Every layer needs its own depth (`layer`); two sheets on the same layer that overlap flicker or turn black.
