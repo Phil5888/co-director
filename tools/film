@@ -89,7 +89,7 @@ case "$CMD" in help|-h|--help|doctor|new-project) ;; *) need_film ;; esac
 case "$CMD" in
   help|-h|--help)
     cat <<'EOF_H'
-./film new-project TARGET [--short] [--lang XX] [--style voxel|papercut|felt|own] [--director NAME]
+./film new-project TARGET [--short] [--lang XX] [--style voxel|papercut|felt|anime1|own] [--director NAME]
                                       Create a new film (template + copy of this package, git init);
                                       --short: one scene, at most 30 s, little paperwork
 ./film doctor                         Checks that everything is installed and says what to do for anything missing
