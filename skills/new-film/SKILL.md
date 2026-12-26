@@ -27,15 +27,15 @@ wait. Go on only when nothing is missing.
 2. **Length:** for a first film one scene of at most 30 seconds (recommended), or longer.
 3. **Look:** show before you ask: one demo picture per included style, side by side and labelled
    (`open "${CLAUDE_PLUGIN_ROOT}/styles/overview.jpg"`; if they cannot see their computer's screen from where they chat, send them the
-   picture as a file). Then ask: blocks (`voxel`, recommended for a first film), paper-cut (`papercut`), needle felt (`felt`) or their own
-   style (`own`).
+   picture as a file). Then ask: blocks (`voxel`, recommended for a first film), paper-cut (`papercut`), needle felt (`felt`), anime (`anime1`) or
+   their own style (`own`).
    For their own style, encourage them to add example pictures (screenshots, film stills,
    drawings or links): a picture says more than a description. They are not required.
 4. **Folder:** if the current folder is empty (`.claude` and `.DS_Store` do not count), offer to use it; otherwise propose
    `~/repos/<name>`. The name may contain letters, digits, dot, dash and underscore.
 
 ## 3. Create the film
-    bash "${CLAUDE_PLUGIN_ROOT}/film" new-project "<folder>" --lang <code> --style <voxel|papercut|felt|own> --short
+    bash "${CLAUDE_PLUGIN_ROOT}/film" new-project "<folder>" --lang <code> --style <voxel|papercut|felt|anime1|own> --short
 Leave out `--short` for a longer film. Always pass `--lang`, otherwise the command waits for input. Pass `--director "<name>"` only if they
 told you how they want to be addressed.
 
