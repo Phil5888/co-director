@@ -15,6 +15,10 @@ Your own short animated film with Blender and Claude.
   The characters are based on drawings by <a href="https://www.instagram.com/gelwert">@gelwert</a>, used with permission.</em>
 </p>
 
+**Watch the films:** finished films made with co-director are on the YouTube channel
+[co-director-films](https://www.youtube.com/channel/UCutqEZuKvbpaDhNIdZMmI8A). The first one is
+["The Bell Tower"](https://www.youtube.com/watch?v=IPLFfbQ6nZU), more will follow.
+
 You say what you want to see. Claude builds the film, shows you pictures and asks before it goes on.
 You do **not need to program, read code or operate Blender**. You are the director, Claude is your co-director.
 
