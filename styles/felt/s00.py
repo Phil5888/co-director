@@ -7,15 +7,18 @@ Trial run:  cd ~/repos/<FILM> && ./film stills S00
 from scripts import feltkit as kit
 from scripts import scene_helpers as h
 
-STOP = (-0.12, 0, 0)                                      # where the walk ends
-_CLOSE = {"dur": 1.0, "cam": (STOP[0], -2.15, 0.91), "target": (STOP[0], 0, 0.81), "lens": 80, "fstop": 2.0,
-          "focus": (STOP[0], -0.2, 0.76)}
+STOP = (-0.12, 0, 0)                                      # where the walk ends; the close shots below aim at the same x
+# SHOTS must stay a literal list (numbers and texts only): ./film reads it without running the file
 SHOTS = [
     {"id": "S00-01", "dur": 2.0, "cam": (0.0, -3.7, 1.05), "target": (0.0, 0, 0.55), "lens": 50, "stills": 2},
-    {"id": "S00-02", **_CLOSE},
-    {"id": "S00-03", **_CLOSE},
-    {"id": "S00-04", **_CLOSE},
-    {"id": "S00-05", **_CLOSE},
+    {"id": "S00-02", "dur": 1.0, "cam": (-0.12, -2.15, 0.91), "target": (-0.12, 0, 0.81), "lens": 80, "fstop": 2.0,
+     "focus": (-0.12, -0.2, 0.76)},
+    {"id": "S00-03", "dur": 1.0, "cam": (-0.12, -2.15, 0.91), "target": (-0.12, 0, 0.81), "lens": 80, "fstop": 2.0,
+     "focus": (-0.12, -0.2, 0.76)},
+    {"id": "S00-04", "dur": 1.0, "cam": (-0.12, -2.15, 0.91), "target": (-0.12, 0, 0.81), "lens": 80, "fstop": 2.0,
+     "focus": (-0.12, -0.2, 0.76)},
+    {"id": "S00-05", "dur": 1.0, "cam": (-0.12, -2.15, 0.91), "target": (-0.12, 0, 0.81), "lens": 80, "fstop": 2.0,
+     "focus": (-0.12, -0.2, 0.76)},
 ]
 
 

@@ -17,13 +17,13 @@ copies everything except `README.md`, `demo.jpg` and `s00.py` to the film's `scr
 Develop the look first (`docs/NEW_STYLE.md`), then pack it.
 Kit module(s) without anything about one particular film, `s00.py`, `README.md`. The folder name is the style name (lower case).
 
-**The shared format** (`felt` is the first pack that follows it; `voxel` and `papercut` do not yet):
+**The shared format** of all packs:
 | The pack brings | As |
 |---|---|
 | a character ready to use and to copy | `figure(name, pos, …)` returning a `Figure` (`scripts/figure.py`): joints `body`, `head`, `arm_l`, `arm_r`, `leg_l`, `leg_r`; expressions neutral, happy, sad, surprised; `turn`, `walk`, `face`, `pose` |
 | a set with the light that suits the style | `stage("day"\|"evening"\|"night")`, plus simple props such as `tree(pos)` |
 | colours | `"#rrggbb"` as on screen, everywhere (`scene_helpers.linear` converts) |
-| the shared test scene | `s00.py` as in `felt`: walk in beside a tree, four expressions; only the kit import differs |
+| the shared test scene | `s00.py` like the other packs: walk in beside a tree, four expressions; only the kit import differs. `SHOTS` must be a literal list (numbers and texts only, no names, no calculations, no `**`): `./film` reads it without running the file and otherwise stops (`check`, `storyboard`, the contact sheets) |
 | short rules | in `README.md`, "What makes … read well": light, faces, what spoils the look |
 
 A plain set is enough; detailed backgrounds are built per film. Judge a new or changed pack on the test scene (stills and a short clip of

@@ -2,18 +2,24 @@
 
 The picture plane is x (right) / z (up); the camera looks towards +y. Sheets lie one behind the other in y.
 Outlines are lists of points (x, z) in metres, clockwise or not; (x, z, 0) marks a sharp corner, all others are rounded.
+Colours are written "#rrggbb" as they look on screen. The kit's characters share the format of all styles (scripts/figure.py):
+figure() below, stage() and tree() for the set.
 """
 import math
 import random
 
 import bpy
 
+from scripts import scene_helpers as h
+from scripts.figure import Figure
+
 THICKNESS = 0.0015        # half the paper thickness
 GAP = 0.008               # distance between two layers of one figure (gives the small cast shadow)
 
 
 def paper(name, color, grain=0.12):
-    """Matt paper with a fine fibre grain; color = linear (r, g, b)."""
+    """Matt paper with a fine fibre grain."""
+    color = h.linear(color)
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -89,6 +95,7 @@ def turn(ob, degrees):
 
 def _fade_material(name, color, strength, shape):
     """Glowing material that fades out: shape 'disc' = from the centre outwards, 'fog' = from bottom to top."""
+    color = h.linear(color)
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     if hasattr(m, "surface_render_method"):
@@ -203,3 +210,141 @@ def grass(name, x, y, z, width, mat, seed, height=.35, per_metre=9):
     ob.visible_shadow = False
     bpy.context.scene.collection.objects.link(ob)
     return ob
+
+
+# ---------------------------------------------------------------------------- Character
+def disc(x, z, rx, rz=None, n=10):
+    """Outline of a circle or ellipse around (x, z)."""
+    rz = rx if rz is None else rz
+    return [(x + rx * math.cos(2 * math.pi * i / n), z + rz * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+
+def stroke(points, width):
+    """Outline of a drawn line (brow, mouth) along (x, z) points, pointed at both ends."""
+    ends = [(*points[0], 0), *points[1:-1], (*points[-1], 0)]
+    mid = rounded(ends, steps=4)[:4 * (len(points) - 1) + 1]     # the line as a smooth curve, without the way back
+    n = len(mid) - 1
+    side = [[(x, z + sign * width / 2 * min(1.0, 3.0 * min(i, n - i) / n + .15)) for i, (x, z) in enumerate(mid)]
+            for sign in (1, -1)]
+    return [(*mid[0], 0)] + side[0][1:-1] + [(*mid[-1], 0)] + side[1][1:-1][::-1]
+
+
+def figure(name, pos=(0, 0, 0), fur="#c4925c", light="#ecd9b0", blush="#d9745c", dark="#38231b", scarf="#b8402f",
+           ears="round"):
+    """A paper animal about 1 m tall, seen from the side, facing right. `ears`: round, long or none; scarf=None leaves it off.
+    Returns a Figure (scripts/figure.py)."""
+    far = tuple(a * 0.62 + b * 0.38 for a, b in zip(h.linear(fur), h.linear(dark)))
+    near = tuple(a * 0.86 + b * 0.14 for a, b in zip(h.linear(fur), h.linear(dark)))
+    mats = {key: paper(f"{name}_{key}", color) for key, color in
+            (("fur", fur), ("near", near), ("far", far), ("light", light), ("blush", blush), ("dark", dark),
+             ("white", "#fdf8ee"), ("mouth", "#6b201a"), ("tongue", "#d9605c"))}
+    if scarf:
+        mats["scarf"] = paper(f"{name}_scarf", scarf)
+
+    root = bpy.data.objects.new(name, None)
+    root.location = pos
+    root["pivot"], root["layer"] = (0.0, 0.0), 0
+    bpy.context.scene.collection.objects.link(root)
+
+    def part(title, outline, color, layer, pivot, parent):
+        return sheet(name + title, outline, mats[color], layer=layer, pivot=pivot, parent=parent)
+
+    def leg(title, color, layer):
+        return part(title, [(-.050, .31), (.050, .31), (.042, .07), (.115, .045), (.112, 0, 0), (-.052, 0, 0), (-.046, .07)],
+                    color, layer, (0, .28), root)
+
+    def arm(title, color, layer):
+        return part(title, [(-.045, .50), (0, .555), (.048, .50), (.055, .36), (.078, .29), (.040, .255), (.002, .29), (-.032, .37)],
+                    color, layer, (0, .50), body)
+
+    leg_far, leg_near = leg("LegFar", "far", -2), leg("LegNear", "near", 2)
+    body = part("Body", [(-.13, .52), (-.04, .63), (.09, .60), (.145, .46), (.135, .30), (.02, .21), (-.11, .235), (-.165, .38)],
+                "fur", 0, (0, .28), root)
+    part("Belly", [(.03, .55), (.115, .49), (.128, .34), (.05, .255), (-.01, .34), (-.005, .47)], "light", 1, (.05, .40), body)
+    arm_far, arm_near = arm("ArmFar", "far", -1), arm("ArmNear", "near", 3)
+
+    head = part("Head", [(-.175, .80), (-.14, .93), (-.02, .995), (.12, .96), (.19, .865), (.25, .815), (.275, .755), (.235, .69),
+                         (.14, .635), (.01, .61), (-.12, .655)], "fur", 4, (0, .60), body)
+    part("Muzzle", [(.10, .775), (.19, .815), (.262, .79), (.272, .745), (.232, .69), (.135, .640), (.072, .70)], "light", 5, (.17, .72), head)
+    part("Nose", disc(.262, .792, .032, .026), "dark", 6, (.262, .792), head)
+    part("Cheek", disc(.052, .735, .044, .032), "blush", 6, (.052, .735), head)
+    if ears != "none":
+        outer, inner = (disc(-.075, .985, .078), disc(-.072, .98, .042)) if ears == "round" \
+            else (disc(-.085, 1.07, .050, .135), disc(-.083, 1.065, .024, .095))
+        part("Ear", outer, "near", 5, (-.075, .93), head)
+        part("EarInner", inner, "blush", 6, (-.075, .93), head)
+    if scarf:
+        part("Scarf", [(-.105, .665), (.02, .65), (.125, .66), (.135, .59), (.02, .575), (-.115, .595)], "scarf", 6, (0, .61), body)
+        part("ScarfEnd", [(.055, .60), (.125, .605), (.165, .455), (.098, .44)], "scarf", 7, (.09, .60), body)
+
+    def face(title, outline, color, layer=7):
+        return part(title, outline, color, layer, (.12, .80), head)
+
+    ex, ez = .112, .848
+    eye = [face("Eye", disc(ex, ez, .028, .032), "dark"), face("Glint", disc(ex + .010, ez + .012, .009), "white", 8)]
+    wide = [face("EyeWide", disc(ex, ez, .038, .043), "dark"), face("GlintWide", disc(ex + .013, ez + .016, .012), "white", 8)]
+
+    def brow(title, points):
+        return face(title, stroke(points, .018), "dark")
+
+    faces = {
+        "neutral": eye + [brow("BrowCalm", [(.070, .912), (.095, .919), (.122, .919), (.148, .912)]),
+                          face("MouthCalm", stroke([(.150, .703), (.170, .692), (.198, .690), (.228, .706)], .016), "dark")],
+        "happy": [face("EyeHappy", stroke([(.078, .846), (.093, .862), (.112, .868), (.132, .862), (.148, .848)], .022), "dark"),
+                  brow("BrowHappy", [(.070, .938), (.095, .950), (.122, .951), (.148, .940)]),
+                  face("MouthHappy", [(.130, .718, 0), (.185, .712), (.245, .728, 0), (.215, .668), (.165, .660)], "mouth"),
+                  face("Tongue", disc(.190, .676, .028, .014), "tongue", 8)],
+        "sad": eye + [brow("BrowSad", [(.062, .896), (.090, .903), (.122, .918), (.152, .942)]),
+                      face("MouthSad", stroke([(.150, .682), (.170, .695), (.192, .699), (.214, .695), (.234, .680)], .016), "dark")],
+        "surprised": wide + [brow("BrowUp", [(.070, .950), (.095, .965), (.122, .967), (.148, .954)]),
+                             face("MouthOpen", disc(.200, .690, .030, .036), "mouth")],
+    }
+    joints = {"body": body, "head": head, "arm_l": arm_far, "arm_r": arm_near, "leg_l": leg_far, "leg_r": leg_near}
+    return Figure(root, joints, faces, leg=0.28, side_view=True)
+
+
+# ---------------------------------------------------------------------------- Set
+MOODS = {   # sky, far hill, ground, sun or moon, its shine, sky light, its strength, lamp strength
+    "day": ("#bfe3ee", "#a3c795", "#7fae5e", "#ffe9a8", "#fff6d8", "#fff8ee", 0.55, 1.9),
+    "evening": ("#f0b48a", "#a0768a", "#665a72", "#ffd9a0", "#ffc890", "#ffd8ba", 0.55, 1.6),
+    "night": ("#34486e", "#263656", "#1b2842", "#eef0dc", "#9cb8d8", "#b8c8ff", 0.6, 1.3),
+}
+
+
+def stage(mood="day"):
+    """Layers of paper: sky with sun or moon, a far hill, the ground (top edge at height 0) with grass; soft light from the
+    front left, so that every layer drops a small shadow on the one behind."""
+    sky, far, ground, disc_color, shine, light, sky_strength, sun_strength = MOODS[mood]
+    sheet("Sky", [(-11, -3, 0), (11, -3, 0), (11, 7, 0), (-11, 7, 0)], paper("Sky", sky, grain=.05)).location.y = 2.4
+    glow("Shine", (-.75, 2.3, 1.2), 0.7, shine)
+    sheet("Sun", disc(-.75, 1.2, .17, n=12), paper("Sun", disc_color, grain=.03)).location.y = 2.2
+    sheet("FarHill", [(-9, -3, 0), (-9, .36), (-2.7, .72), (-.4, .24), (2.0, .66), (9, .40), (9, -3, 0)],
+          paper("Far", far)).location.y = 1.5                              # far back: shadows of the figures stay faint
+    near = paper("Ground", ground)
+    sheet("Ground", [(-7, -2, 0), (-7, .0), (-2.5, .02), (0, -.005), (2.5, .02), (7, .0), (7, -2, 0)], near).location.y = .07
+    blade = paper("Grass", tuple(c * .8 for c in h.linear(ground)))
+    r = random.Random(3)
+    for x in (-1.55, -.55, .28, 1.02, 1.6):
+        s = r.uniform(.8, 1.15)
+        sheet("Tuft", [(x + dx * s, dz * s - .015, *corner) for dx, dz, *corner in
+                       ((-.11, 0, 0), (-.10, .10, 0), (-.045, .045), (0, .15, 0), (.045, .045), (.11, .09, 0), (.11, 0, 0))],
+              blade).location.y = .05
+    scene = bpy.context.scene
+    scene.eevee.taa_render_samples = 32
+    scene.view_settings.view_transform = "Standard"         # flat paper keeps the colours as written
+    scene.view_settings.look = "None"
+    h.sky(color=light, strength=sky_strength)
+    h.sun(source=(-0.5, -0.8, 0.6), strength=sun_strength, color=light, softness=9)
+
+
+def tree(pos, size=1.0, leaves="#4f7d4c", trunk="#7a4e33"):
+    """A round paper tree, three layers of leaves."""
+    x, y, z = pos
+    s = size
+    lighter = tuple(min(1.0, c * 1.35) for c in h.linear(leaves))
+    wood = paper("Trunk", trunk)
+    sheet("Trunk", [(x - .08 * s, z - .1, 0), (x + .08 * s, z - .1, 0), (x + .05 * s, z + .6 * s, 0), (x - .05 * s, z + .6 * s, 0)],
+          wood).location.y = y + .02
+    for dx, dz, r, mat, depth in ((-.17, .68, .21, paper("LeavesBack", leaves), .012), (.18, .70, .22, paper("LeavesMid", leaves), .0),
+                                  (.01, .92, .26, paper("LeavesFront", lighter), -.012)):
+        sheet("Crown", disc(x + dx * s, z + dz * s, r * s, n=9), mat).location.y = y + depth
