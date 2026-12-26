@@ -30,7 +30,7 @@
    overwrite `HANDOVER.md` and tell them how to carry on: new session, "Read HANDOVER.md and carry on."
    At the end of a step **overwrite** `HANDOVER.md` (do not append, about 6 KB), lessons into `docs/LESSONS.md`, tick the roadmap. Document
    nothing twice: commands in `film`/`docs/tech/SCENE_BUILDING.md`, history in git, decisions in the log.
-   Light, sky, movement, bursts and text in the picture: `scripts/scene_helpers.py` (example `scripts/scenes/final/s00.py`).
+   Light, sky, movement, bursts and text in the picture: `scripts/scene_helpers.py`; the example scene `scripts/scenes/final/s00.py` shows how to start.
 9. Regression test of the voxel kit or other shared building code after every change to it (write one per film and name it here).
 10. **Process:** `co-director/docs/` applies to all films (phases, sign-offs, critique, ways back). Step sizes as in
     `co-director/docs/STEP_SIZES.md`: handle measurable things alone in loops, present them bundled, ask first about story, taste and scope;

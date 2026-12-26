@@ -57,9 +57,12 @@ class Figure:
     def turn(self, degrees, frame, frames=6):
         """Faces the camera (0), the right (90) or the left (-90) from this frame on."""
         start = max(1, frame - frames)
-        if self.side_view:
-            self.root.scale.x = -1 if degrees < 0 else 1
-            self.root.keyframe_insert("scale", frame=frame)
+        if self.side_view:                                  # a flat figure cannot face the camera: 0 keeps the direction
+            if degrees:
+                if frame > 1:
+                    self.root.keyframe_insert("scale", frame=frame - 1)
+                self.root.scale.x = -1 if degrees < 0 else 1
+                self.root.keyframe_insert("scale", frame=frame)
             return
         if start < frame:
             self.root.keyframe_insert("rotation_euler", frame=start)
