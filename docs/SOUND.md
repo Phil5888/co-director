@@ -8,9 +8,19 @@ What applies to one film only (sounds, places, rules of its world, decisions) go
 | `./film lock-check` | timing lock (`TIMING_LOCK` in `film.conf`) against the shot list and the frame count of the scene videos; 1 = length changed |
 | `./film cut [preview\|final]` | title + all scenes in one piece → `renders/cut/<CUT_NAME>[_preview].mp4` and `timeline.csv` (shows up in the review tool) |
 | `./film where MM:SS\|ID` | film time → shot + second within it, and back |
+| `./film cue-sheet [write\|check]` | **cue sheet**: checklist of every sound the film needs (time, what is on screen, sound needed) from the shot list → `docs/sound/CUE_SHEET.md`; `check` only validates |
 | `./film sound-list [check\|md\|draft]` | the film's own sound list tool (`SOUND_LIST_TOOL`, not included): check, write a readable version, create a one-time draft |
 | `./film sounds search\|fetch\|page\|choose\|check` | sound collection: Freesound search (CC0/CC BY only), download previews and level them, audition page A/B/C, copy the choice to `assets/audio/` with a licence line |
 | `./film sound-mix [SCENE…\|film]` | rough mix from the sound list (`sound_mix.py`): per scene `renders/sound/SXX.wav` plus timing `SXX.csv`, `film` = whole film along the timeline; the review tool plays it with the video |
+
+**Cue sheet** (`docs/sound/CUE_SHEET.md`): the plain checklist, needs no sound tools and works for every film, also the short path.
+`./film cue-sheet` reads the shot list (`docs/story/SHOTS.md`, columns `ID`, `Action`, `Sound`; durations from the scene modules or, before
+they exist, from its duration column) and writes one line per sound: box to tick, film time, shot, what is on screen, sound needed, and a
+column for the file or a note. A sound note is split at `,` and `;` (outside brackets); a note like `-`, `none`, `silence` or `no …` is an
+intended silence (no box), an empty note is missing and `./film cue-sheet check` exits with 1. Film time comes from the cut timeline once
+`./film cut` has run (the same times as `./film where`, title included), otherwise from the shots in order. Writing it again keeps ticks
+and notes (matched by shot and sound text), so refresh it whenever the shot list changes. The sheet is a list for a person: the sound list
+below (frame-exact, with levels) is what the mix reads.
 
 **Sound list** (`docs/sound/SOUND_LIST.csv`, a single source like the shot list): one line per sound with shot, **offset in frames within the
 shot**, duration, repeat, sound (key in the catalogue `SOUNDS.csv`), layer, level, fades, stereo position and `sync` (reference to a sync point
