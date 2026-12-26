@@ -111,7 +111,7 @@ case "$CMD" in
 ./film style seen                     Remember the shown state: the next sheet puts it beside the new one
 ./film compare OLD NEW                Before/after for the image critic: two sheets (A/B swapped) and a key → renders/sheets/compare_*
 ./film color-script                   Color script: key shot per scene with color strip, brightness, warmth → renders/sheets/color_script.png
-./film review [FOLDER] [--port N]     Watch the film in the browser and comment on the picture (default: scene folders and contact sheets)
+./film review [FOLDER] [--port N]     Watch the film in the browser: tree of all files in renders/, comments on the picture, tab Jobs (what is running)
 ./film comments [SCENE…] [--all]      Read open review comments; --json for all fields
 ./film comments --implemented ID [--answer TEXT]    Fix built, waiting for the render (e.g. S03-K01); --done ID
 ./film comments --waiting ID --answer QUESTION      Needs the director's decision; --open ID [--answer STATE] reopens or notes the state

@@ -7,7 +7,7 @@
 <style>
 :root { --bg:#191919; --panel:#222; --line:#383838; --text:#e6e6e6; --dim:#a0a0a0; --pin:#ffb02e; --done:#6fbf73; --wait:#9aa7b5; --ready:#62b0ff; --blocked:#ff6b5e; --corr:#c792ea; color-scheme:dark; }
 * { box-sizing:border-box; }
-body { margin:0; height:100vh; display:grid; grid-template:auto auto 1fr / 190px 1fr 310px; background:var(--bg); color:var(--text);
+body { margin:0; height:100vh; display:grid; grid-template:auto auto 1fr / 300px 1fr 310px; background:var(--bg); color:var(--text);
   font:14px/1.45 system-ui, sans-serif; overflow:hidden; }
 button, textarea, input { font:inherit; color:inherit; background:#2e2e2e; border:1px solid var(--line); border-radius:5px; padding:4px 10px; }
 button { cursor:pointer; }
@@ -24,16 +24,39 @@ header { grid-column:1 / -1; display:flex; gap:10px; align-items:center; padding
 #queue .bar i { display:block; height:100%; background:var(--ready); width:0; transition:width .5s; }
 #queue .bar.unknown i { background:var(--wait); }
 #queue .dim { color:var(--dim); }
-#queue ul { margin:6px 0 2px 21px; padding:0; list-style:none; }
 #queue .bad { color:var(--blocked); }
 nav, aside { overflow-y:auto; background:var(--panel); min-height:0; }
 nav { border-right:1px solid var(--line); padding:6px; }
-nav button { display:flex; width:100%; justify-content:space-between; background:none; border-color:transparent; text-align:left; }
-nav h2 { font-size:12px; font-weight:600; color:var(--dim); margin:14px 10px 4px; }
-nav button span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-nav .hint { margin:0; }
-nav button:hover { background:#2e2e2e; }
-nav button[aria-current=true] { background:#3d3d3d; }
+nav .row { display:flex; align-items:center; gap:2px; width:100%; padding:1px 4px 1px 0; border-radius:4px; cursor:default; }
+nav .row:hover { background:#2e2e2e; }
+nav .row[aria-current=true] { background:#3d3d3d; }
+nav .row.dim { color:var(--dim); }
+nav .row .arrow { flex:none; width:18px; padding:0; border:0; background:none; color:var(--dim); text-align:center; }
+nav .row .arrow:hover { color:var(--text); }
+nav .row .icon { flex:none; width:16px; text-align:center; color:var(--dim); font-size:11px; }
+nav .row .label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border:0; background:none; padding:2px 4px; text-align:left; }
+nav .row .label[disabled] { cursor:default; }
+nav .row .badge { flex:none; font-size:12px; }
+nav .more { margin:2px 0 2px 36px; padding:1px 8px; font-size:12px; }
+nav .top { font-weight:600; }
+.tabs { display:flex; gap:4px; }
+.tabs button[aria-current=true] { background:#3d3d3d; border-color:var(--pin); }
+#jobsBadge { color:var(--pin); }
+#jobsBadge.bad { color:var(--blocked); }
+#jobs { grid-column:1 / -1; overflow-y:auto; padding:14px 18px 30px; background:var(--bg); min-height:0; }
+#jobs h2 { font-size:13px; font-weight:600; color:var(--dim); margin:20px 0 6px; }
+#jobs h2:first-child { margin-top:0; }
+#jobs .job { border:1px solid var(--line); border-radius:6px; padding:8px 12px; margin-bottom:6px; background:var(--panel); }
+#jobs .job.bad { border-color:var(--blocked); }
+#jobs .job .head { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+#jobs .job .bar { display:inline-block; width:260px; height:8px; border-radius:4px; background:#333; overflow:hidden; flex:none; }
+#jobs .job .bar i { display:block; height:100%; background:var(--ready); width:0; transition:width .5s; }
+#jobs .job .bar.unknown i { background:var(--wait); }
+#jobs .job pre { margin:8px 0 2px; padding:8px; max-height:260px; overflow:auto; background:#161616; border:1px solid var(--line); border-radius:4px; font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+#jobs .job button { padding:1px 8px; font-size:12px; }
+#jobs .dim, .dim { color:var(--dim); }
+#jobs .bad { color:var(--blocked); }
+#jobs .corr { border-color:var(--corr); }
 .count { color:var(--pin); }
 .count.done { color:var(--done); }
 .count.ready { color:var(--ready); }
@@ -88,24 +111,22 @@ textarea { width:100%; min-height:70px; resize:vertical; display:block; margin-b
 .card button { padding:2px 8px; font-size:12px; }
 dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:8px; width:min(600px, 92vw); }
 dialog::backdrop { background:#000a; }
-#dirPath { width:100%; margin-bottom:8px; }
-#dirs { height:320px; overflow-y:auto; border:1px solid var(--line); margin-bottom:10px; }
-#dirs button { display:block; width:100%; text-align:left; border:0; border-radius:0; background:none; }
-#dirs button:hover { background:#333; }
+body.jobs nav, body.jobs main, body.jobs aside { display:none; }
 [hidden] { display:none !important; }
 </style>
 </head>
 <body>
 <header>
+  <div class="tabs"><button id="tabReview" aria-current="true">Review</button><button id="tabJobs" aria-current="false">Jobs <span id="jobsBadge"></span></button></div>
   <button id="back" hidden>← To sheet</button>
-  <button id="choose">Choose folder</button>
   <span id="path"></span>
   <span id="message" role="status"></span>
   <a id="soundsLink" href="/sounds" target="_blank" hidden><button tabindex="-1">Listen to sounds</button></a>
   <button id="refresh" title="Key R">Reload</button>
 </header>
-<div id="queue" role="status" title="Click: details"><div class="line"><span class="dot"></span><span id="qtext">Queue: loading …</span></div><div id="qdetail" hidden></div></div>
-<nav id="scenes" aria-label="Scenes"></nav>
+<div id="queue" role="status" title="Click: all jobs"><div class="line"><span class="dot"></span><span id="qtext">Queue: loading …</span></div></div>
+<section id="jobs" aria-label="Jobs" hidden></section>
+<nav id="scenes" aria-label="Files of the film"></nav>
 <main>
   <div id="area">
     <div id="stage" hidden>
@@ -143,18 +164,16 @@ dialog::backdrop { background:#000a; }
   <button id="reviewed" style="width:100%;margin-top:8px"></button>
   <div id="comments"></div>
 </aside>
-<dialog id="picker">
-  <form id="dirForm"><input id="dirPath" aria-label="Path" spellcheck="false"></form>
-  <div id="dirs"></div>
-  <div class="row"><button id="dirOpen">Open this folder</button><button id="dirDefault">Default folder</button><button id="dirClose">Cancel</button></div>
-</dialog>
 <script>
 const $ = id => document.getElementById(id);
 const video = $('video'), video2 = $('video2'), image = $('image'), stage = $('stage');
 /* Opened by the start command (?start): show the folder of this film, not the one chosen last (all films share the browser storage). */
 if (new URLSearchParams(location.search).has('start')) { localStorage.removeItem('review.root'); history.replaceState(null, '', location.pathname); }
-let root = localStorage.getItem('review.root') || '', defaultRoot = '', fps = 24, scenes = [], sheets = [], folders = [], videos = [], scene = null, zoom = 1;
+let root = localStorage.getItem('review.root') || '', defaultRoot = '', fps = 24, scenes = [], sheets = [], videos = [], scene = null, zoom = 1;
 let index = 0, playing = false, draft = null, loadToken = 0, imageTimer = null, corr = {};
+/* File tree: tops = folders at the top (the renders folder with the name of the film), listing = folder → entries, expanded = open folders. */
+let tops = [], listing = new Map(), expanded = new Set(), summary = {nodes:{}, dirs:{}}, treeKey = '', showAllIn = new Set(), tab = 'review';
+const CAP = 400;   // folders with more files show the first ones and a button for the rest
 /* Sound: the sound track runs next to the muted video and is kept in step; span = start of a time span for the next comment. */
 const audio = $('audio');
 let soundOn = localStorage.getItem('review.sound') !== '0', spanFrom = null, playUntil = null;
@@ -183,7 +202,7 @@ const all = () => [...scenes, ...sheets];
 const frameNo = i => scene.frames[i]?.n ?? i + 1;
 const indexOf = c => { const i = scene.frames.findIndex(f => f.n === c.frame); return i >= 0 ? i : Math.min(c.frame - 1, frameCount() - 1); };
 
-async function scan(keep) {
+async function scan(keep, want) {
   try {
     say('Loading …');
     const data = await api('/api/scan?' + new URLSearchParams({root}));
@@ -191,12 +210,14 @@ async function scan(keep) {
     localStorage.setItem('review.home', data.default);
     if (root && home && home !== data.default && data.root !== data.default) { root = ''; return scan(); }
     root = data.root; defaultRoot = data.default; fps = data.fps; scenes = data.scenes; $('soundsLink').hidden = !data.has_sounds;
-    if (data.root === data.default) corr = Object.fromEntries(scenes.filter(s => s.correction).map(s => [s.name, s.correction])); sheets = data.sheets; folders = data.folders; videos = data.videos;
+    await setupTree(data);
+    if (data.root === data.default) corr = Object.fromEntries(scenes.filter(s => s.correction).map(s => [s.name, s.correction])); sheets = data.sheets; videos = data.videos;
     localStorage.setItem('review.root', root === defaultRoot ? '' : root);
     $('path').textContent = root;
     const at = index, same = keep && scene && all().find(s => s.name === scene.name && s.root === scene.root);
     const before = scene?.version;
-    select(same || all()[0] || null, same ? at : 0);
+    const hit = want && all().find(s => matches(s, want));
+    select(hit || same || all()[0] || null, hit ? Math.max(0, hit.frames.findIndex(f => f.file === want.file)) : same ? at : 0);
     say(keep ? 'Reloaded, ' + new Date().toLocaleTimeString('en-GB') + (same && same.version !== before ? ', new version' : '') : '');
   } catch (e) {
     if (root && !keep) { root = ''; localStorage.removeItem('review.root'); await scan(); say(e.message + ' – opened the default folder.'); }
@@ -211,7 +232,7 @@ function select(s, at = 0, play = false) {
   say('');
   stage.hidden = !s; $('empty').hidden = !!s;
   if (!s) { $('empty').textContent = 'No videos or image sequences in this folder.'; $('title').textContent = $('reviewed').textContent = ''; $('info').textContent = '';
-    $('comments').replaceChildren(); $('marks').replaceChildren(); drawScenes(); return; }
+    $('comments').replaceChildren(); $('marks').replaceChildren(); drawTree(); return; }
   index = at;
   image.removeAttribute('src');
   if (s.video) video.src = media(s.video); else video.removeAttribute('src');
@@ -222,7 +243,7 @@ function select(s, at = 0, play = false) {
   $('cell').hidden = true;
   $('sheetHint').hidden = !s.cells?.length; $('keys').hidden = !!s.cells?.length;
   $('back').hidden = !sheetBack || s.name === sheetBack.name;
-  fillCompare(); drawScenes(); drawComments(); drawMarks();
+  fillCompare(); drawTree(); drawComments(); drawMarks(); reveal();
   show(at);
   if (play) start();
 }
@@ -230,32 +251,117 @@ function select(s, at = 0, play = false) {
 /* open → implemented (waiting for the render) → ready (render is newer than the fix) → done */
 const state = (c, s) => c.status !== 'implemented' ? c.status : s.version > c.implemented_at ? 'ready' : 'waiting';
 const STATE = {open:'open', waiting:'implemented, waiting for render', ready:'please check', blocked:'waiting for your decision', done:'done'};
-function drawScenes() {
-  const entry = s => {
-    const open = s.comments.filter(c => c.status === 'open').length;
-    const b = el('button', {onclick:() => select(s)}, el('span', {textContent:s.name, title:s.name}));
-    const badge = el('span');
-    if (open) badge.append(el('span', {className:'count', textContent:open, title:open + ' open comments'}));
-    const count = name => s.comments.filter(c => state(c, s) === name).length, ready = count('ready'), waiting = count('waiting'), blocked = count('blocked');
-    if (blocked) badge.append(el('span', {className:'count blocked', textContent:` ${blocked} ?`, title:'waiting for your decision'}));
-    if (ready) badge.append(el('span', {className:'count ready', textContent:` ${ready} check`, title:'the fix has been rendered'}));
-    if (waiting) badge.append(el('span', {className:'count waiting', textContent:` ${waiting} …`, title:'implemented, waiting for render'}));
-    if (s.fresh && !ready) badge.append(el('span', {className:'count ready', textContent:' new', title:'Rendered again since you last reviewed it'}));
-    if (s.reviewed) badge.append(el('span', {className:'count done', textContent:' ✓', title:'This version is reviewed'}));
-    const m = corrOf(s);
-    if (m) badge.append(el('span', {className:'count corr', textContent:m.stale ? ' ✎ stale?' : ' ✎ being fixed', title:corrNote(s)}));
-    b.append(badge);
-    b.setAttribute('aria-current', s === scene);
-    return b;
+const matches = (s, t) => s.root === t.root && ((t.name && s.name === t.name) || s.video === t.file || s.frames.some(f => f.file === t.file));
+/* Tree node of a scene (same rule as node_path in review.py): its folder, or the loose file. */
+const nodeOf = s => s.root + '/' + (s.video || s.frames[0].file).split('/')[0];
+const parentOf = p => p.slice(0, p.lastIndexOf('/'));
+const TOTAL = ['open', 'blocked', 'ready', 'waiting'];
+
+async function setupTree(data) {
+  tops = data.tops; $('path').textContent = root;
+  const key = 'review.tree:' + (tops[0]?.path || '');
+  if (key !== treeKey) {      // other film (the browser storage is shared by all films): start again
+    treeKey = key; listing = new Map();
+    const saved = localStorage.getItem(key);
+    expanded = new Set(saved ? JSON.parse(saved) : [...tops.map(t => t.path), data.default]);
+  }
+  await Promise.all([...expanded].map(p => load(p)));
+  drawTree();
+  refreshSummary();
+}
+async function load(path, force) {
+  if (listing.has(path) && !force) return;
+  try { listing.set(path, (await api('/api/ls?' + new URLSearchParams({path}))).entries); }
+  catch (e) { expanded.delete(path); say(e.message); }
+}
+async function refreshSummary() {
+  try { summary = await api('/api/summary'); } catch { /* next time */ }
+  drawTree();
+}
+async function reloadTree() {
+  await Promise.all([...listing.keys()].map(p => load(p, true)));
+  await refreshSummary();
+}
+const saveTree = () => localStorage.setItem(treeKey, JSON.stringify([...expanded]));
+async function toggle(path) {
+  if (expanded.has(path)) expanded.delete(path); else { expanded.add(path); await load(path); }
+  saveTree(); drawTree();
+}
+/* Open the folders above the scene shown, so that the tree always shows where one is. */
+async function reveal() {
+  if (!scene || !tops.length) return;
+  const node = nodeOf(scene), top = tops.find(t => node.startsWith(t.path + '/'));
+  if (!top) return;
+  const missing = [];
+  for (let p = parentOf(node); p.length >= top.path.length; p = parentOf(p)) if (!expanded.has(p)) { expanded.add(p); missing.push(p); }
+  if (missing.length) { await Promise.all(missing.map(p => load(p))); saveTree(); }
+  if (scene) { drawTree(); document.querySelector('#scenes [aria-current=true]')?.scrollIntoView({block:'nearest'}); }
+}
+async function openTarget(t) {
+  const hit = all().find(s => matches(s, t));
+  if (hit) return select(hit, Math.max(0, hit.frames.findIndex(f => f.file === t.file)));
+  stop(false); closeEditor(); root = t.root; await scan(false, t);
+}
+function badge(path, isDir) {
+  const out = el('span', {className:'badge'});
+  const add = (cls, text, title) => out.append(el('span', {className:'count ' + cls, textContent:text, title}));
+  const own = summary.nodes[path];
+  let n = own;
+  if (!own && isDir) {      // folder without comments of its own: sum of everything below
+    n = {open:0, blocked:0, ready:0, waiting:0};
+    for (const [k, v] of Object.entries(summary.nodes)) if (k.startsWith(path + '/')) for (const t of TOTAL) n[t] += v[t];
+  }
+  if (n) {
+    if (n.open) add('', ' ' + n.open, n.open + ' open comments');
+    if (n.blocked) add('blocked', ` ${n.blocked} ?`, 'waiting for your decision');
+    if (n.ready) add('ready', ` ${n.ready} check`, 'the fix has been rendered');
+    if (n.waiting) add('waiting', ` ${n.waiting} …`, 'implemented, waiting for render');
+  }
+  if (own) {
+    if (own.fresh && !own.ready) add('ready', ' new', 'Rendered again since you last reviewed it');
+    if (own.reviewed) add('done', ' ✓', 'This version is reviewed');
+  } else if (summary.dirs[path]) {
+    const d = summary.dirs[path];
+    add(d.reviewed === d.total ? 'done' : 'waiting', ` ${d.reviewed}/${d.total} ✓`, `${d.reviewed} of ${d.total} reviewed`);
+  }
+  const base = path.split('/').pop(), names = Object.keys(corr);
+  const mine = parentOf(path) === defaultRoot ? corr[base] || corr[base.split('_')[0]] : null;      // variants (S03_fog) inherit the marker
+  if (mine) add('corr', mine.stale ? ' ✎ stale?' : ' ✎ being fixed', corrNote({name:base}));
+  else if (isDir && names.length && (defaultRoot === path || defaultRoot.startsWith(path + '/'))) add('corr', ` ✎ ${names.length}`, 'Sessions are fixing scenes');
+  return out;
+}
+const ICON = {dir:'', video:'▶', image:'▣', audio:'♪', file:'·'};
+function drawTree() {
+  const here = scene && nodeOf(scene), rows = [];
+  const walk = (entries, depth, dirPath) => {
+    const cap = !showAllIn.has(dirPath) && entries.length > CAP;
+    for (const n of cap ? entries.slice(0, CAP) : entries) {
+      const dir = n.kind === 'dir', open = expanded.has(n.path);
+      const row = el('div', {className:'row' + (n.open || dir ? '' : ' dim')});
+      row.style.paddingLeft = depth * 14 + 'px';
+      row.setAttribute('aria-current', n.path === here);
+      row.append(dir ? el('button', {className:'arrow', textContent:open ? '▾' : '▸', title:open ? 'Close' : 'Open', onclick:() => toggle(n.path)}) : el('span', {className:'arrow'}),
+        el('span', {className:'icon', textContent:ICON[n.kind]}),
+        el('button', {className:'label', textContent:n.name, title:n.path, disabled:!dir && !n.open,
+          onclick:() => n.open ? openTarget(n.open) : dir && toggle(n.path)}),
+        badge(n.path, dir));
+      rows.push(row);
+      if (dir && open && listing.has(n.path)) {
+        const kids = listing.get(n.path);
+        if (kids.length) walk(kids, depth + 1, n.path); else rows.push(el('div', {className:'hint', textContent:'(empty)', style:`margin:0 0 0 ${(depth + 1) * 14 + 38}px`}));
+      }
+    }
+    if (cap) rows.push(el('button', {className:'more', textContent:`… ${entries.length - CAP} more`, onclick:() => { showAllIn.add(dirPath); drawTree(); }}));
   };
-  const seen = scenes.filter(s => s.reviewed).length;
-  $('scenes').replaceChildren(el('h2', {textContent:`${seen} of ${scenes.length} reviewed`}), ...scenes.map(entry), ...(sheets.length ? [el('h2', {textContent:'Contact sheets'}), ...sheets.map(entry)] : []),
-    ...(folders.length ? [el('h2', {textContent:'Folders'}), ...[{path:defaultRoot, label:'Scenes and sheets', count:''}, ...folders].map(f => {
-      const b = el('button', {onclick:() => openRoot(f.path), title:f.path}, el('span', {textContent:f.label}), el('span', {className:'hint', textContent:f.count}));
-      b.setAttribute('aria-current', f.path === root);
-      return b;
-    })] : []));
-  $('scenes').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
+  for (const t of tops) {
+    const open = expanded.has(t.path), row = el('div', {className:'row top'}, el('button', {className:'arrow', textContent:open ? '▾' : '▸', onclick:() => toggle(t.path)}),
+      el('button', {className:'label', textContent:t.label, title:t.path, onclick:() => toggle(t.path)}), badge(t.path, true));
+    rows.push(row);
+    if (open && listing.has(t.path)) walk(listing.get(t.path), 1, t.path);
+  }
+  const keep = $('scenes').scrollTop;
+  $('scenes').replaceChildren(...(rows.length ? rows : [el('p', {className:'hint', textContent:'No files yet.'})]));
+  $('scenes').scrollTop = keep;
 }
 
 /* Display: the video while playing, the single frame when stopped (frame accurate); without an image sequence the video itself stands. */
@@ -481,7 +587,7 @@ async function change(path, body) {
     const at = target.comments.findIndex(o => o.id === body.id);
     if (path === '/api/delete') target.comments.splice(at, 1);
     else if (at >= 0) target.comments[at] = c; else target.comments.push(c);
-    drawScenes();
+    refreshSummary();
     if (scene === target) { drawComments(); drawMarks(); status(); }
     say(''); return true;
   } catch (e) { say(e.message); return false; }
@@ -559,23 +665,7 @@ stage.addEventListener('mousemove', e => {
 });
 stage.addEventListener('mouseleave', () => { $('cell').hidden = true; });
 
-/* Folder choice */
-async function listDirs(path) {
-  try {
-    const d = await api('/api/dirs?' + new URLSearchParams({path}));
-    $('dirPath').value = d.path;
-    $('dirs').replaceChildren(el('button', {textContent:'↑ Parent folder', onclick:() => listDirs(d.parent)}),
-      ...d.dirs.map(n => el('button', {textContent:n, onclick:() => listDirs(d.path.replace(/\/$/, '') + '/' + n)})));
-  } catch (e) { say(e.message); }
-}
-async function openRoot(path) { $('picker').close(); root = path; scene = null; await scan(); }
-$('choose').onclick = () => { stop(); $('picker').showModal(); listDirs(root); };
-$('dirForm').onsubmit = e => { e.preventDefault(); listDirs($('dirPath').value); };
-$('dirOpen').onclick = () => openRoot($('dirPath').value);
-$('dirDefault').onclick = () => openRoot('');
-$('dirClose').onclick = () => $('picker').close();
-
-$('refresh').onclick = () => { if (!$('editor').hidden && $('text').value.trim()) { say('Save or cancel the comment first.'); $('text').focus(); } else scan(true); };
+$('refresh').onclick = () => { if (!$('editor').hidden && $('text').value.trim()) { say('Save or cancel the comment first.'); $('text').focus(); } else { scan(true); reloadTree(); } };
 $('play').onclick = () => playing ? stop() : start();
 $('compare').onchange = e => { closeEditor(); stop(false); setCompare(e.target.value); e.target.blur(); show(index); };
 video2.addEventListener('loadedmetadata', syncOther);
@@ -585,14 +675,14 @@ $('reviewed').onclick = async () => {
   const s = scene, on = !s.reviewed;
   try {
     await api('/api/reviewed', {root:s.root, scene:s.name, version:on ? s.version : null});
-    s.reviewed = on; drawScenes(); if (scene === s) drawComments();
+    s.reviewed = on; refreshSummary(); if (scene === s) drawComments();
     say(on ? `Now write "${s.name} done" in the chat.` : '');
   } catch (e) { say(e.message); }
 };
 $('corrEnd').onclick = async () => {
   const s = scene, name = s && (corr[s.name] ? s.name : s.name.split('_')[0]);
   if (!s || !confirm(`Remove the "being fixed" marker for ${name}? Only do this if no session is working on it any more.`)) return;
-  try { await api('/api/correction-end', {root:defaultRoot, scene:name}); delete corr[name]; drawScenes(); if (scene === s) drawComments(); say(''); }
+  try { await api('/api/correction-end', {root:defaultRoot, scene:name}); delete corr[name]; drawTree(); if (scene === s) drawComments(); say(''); }
   catch (e) { say(e.message); }
 };
 $('save').onclick = save; $('cancel').onclick = closeEditor;
@@ -600,7 +690,7 @@ $('sound').onclick = toggleSound; $('spanBtn').onclick = toggleSpan;
 $('seek').oninput = e => { const i = +e.target.value; closeEditor(); stop(false); show(i); };
 $('showDone').onchange = () => { if (scene) { drawComments(); drawMarks(); status(); } };
 document.addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || $('picker').open || e.target.matches('textarea, input:not([type=range]):not([type=checkbox])')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || tab !== 'review' || e.target.matches('textarea, input:not([type=range]):not([type=checkbox])')) return;
   const keys = {ArrowRight:() => step(e.shiftKey ? 12 : 1), ArrowLeft:() => step(e.shiftKey ? -12 : -1), ArrowDown:() => stepShot(1), ArrowUp:() => stepShot(-1),
     PageDown:() => stepScene(1), PageUp:() => stepScene(-1), r:() => $('refresh').click(), t:() => toggleSound(), s:() => toggleSpan(),
     '+':() => setZoom(zoom * 1.5), '-':() => setZoom(zoom / 1.5), '0':() => setZoom(1)};
@@ -623,40 +713,96 @@ setInterval(async () => {
     if (names.length) say(`Rendered again: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ' …' : ''} – press "Reload".`);
   } catch { /* server briefly away: next time */ }
 }, 20000);
-/* Status bar of the render queue: every 3 s from /api/queue. */
-const qbox = document.getElementById('queue'), qtext = document.getElementById('qtext'), qdetail = document.getElementById('qdetail');
+/* Status bar of the render queue and the tab "Jobs": every 3 s from /api/queue (the tab asks for the details: logs, more finished jobs). */
+const qbox = document.getElementById('queue'), qtext = document.getElementById('qtext');
 const dur = s => s == null ? '' : s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`;
 const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-qbox.addEventListener('click', () => { qdetail.hidden = !qdetail.hidden; });
-async function queueTick() {
-  if (document.hidden) return;
+let lastQueue = null, openLogs = new Set(), finishedLogs = {};
+function setTab(name) {
+  tab = name; document.body.classList.toggle('jobs', name === 'jobs'); $('jobs').hidden = name !== 'jobs';
+  $('tabReview').setAttribute('aria-current', name === 'review'); $('tabJobs').setAttribute('aria-current', name === 'jobs');
+  if (name === 'jobs') { stop(false); closeEditor(); queueTick(true); } else { fit(); }
+}
+$('tabReview').onclick = () => setTab('review'); $('tabJobs').onclick = () => setTab('jobs');
+qbox.addEventListener('click', () => setTab('jobs'));
+async function queueTick(force) {
+  if (document.hidden && !force) return;
   try {
-    const q = await api('/api/queue');
+    const q = await api('/api/queue' + (tab === 'jobs' ? '?detail=1' : ''));
+    lastQueue = q;
     if (q.corrections) {          /* update markers live; age alone does not count as a change */
       const sig = c => JSON.stringify(Object.entries(c).map(([k, m]) => [k, m.text, m.since_ts, m.updated_ts, m.stale]).sort());
       const changed = sig(q.corrections) !== sig(corr), note = corrNote(scene);
       corr = q.corrections;
-      if (changed) { drawScenes(); if (scene) drawComments(); }
+      if (changed) { drawTree(); if (scene) drawComments(); }
       if ($('message').textContent === note) say('');
     }
     if (q.disabled) { qbox.hidden = true; return; }
     qbox.classList.toggle('alive', q.alive);
-    const r = q.running;
+    const r = q.running, busy = (r ? 1 : 0) + q.direct.length, sessions = Object.values(corr).filter(m => !m.stale).length;
     let html;
-    if (r) {
-      const frames = r.frame && r.total ? `frame ${r.frame} of ${r.total}` : '';
-      const pct = r.percent == null ? '' : `${Math.round(r.percent)} %`;
-      html = `<b>${esc(r.name)}</b> <span class="bar${r.percent == null ? ' unknown' : ''}"><i style="width:${r.percent ?? 100}%"></i></span> <b>${pct}</b> `
-        + `<span class="dim">${[frames, 'running ' + dur(r.elapsed_s), r.eta_s != null ? 'about ' + dur(r.eta_s) + ' left' : '', r.note].filter(Boolean).join(' · ')}</span>`;
-    } else if (q.alive) html = '<span class="dim">Queue running, no job active</span>';
+    if (r) html = `<b>${esc(r.name)}</b> ${barHtml(r, 'inline')} <b>${r.percent == null ? '' : Math.round(r.percent) + ' %'}</b> <span class="dim">${progressNote(r)}</span>`;
+    else if (q.direct.length) html = `<b>${esc(q.direct[0].name)}</b> <span class="dim">Blender is running (not through the queue), ${dur(q.direct[0].elapsed_s)}</span>`;
+    else if (q.alive) html = '<span class="dim">Queue running, no job active</span>';
     else html = '<span class="bad">Queue not active</span> <span class="dim">(double-click "Start film.command" in the film folder)</span>';
+    if (busy > 1) html += ` <span class="dim">· ${busy} running</span>`;
     if (q.pending.length) html += ` <span class="dim">· ${q.pending.length} waiting</span>`;
     const last = q.done[0];
     if (last) html += ` <span class="dim">· last: ${esc(last.name)} ${last.code === 0 ? 'finished' : '<span class="bad">exit ' + last.code + '</span>'} (${dur(last.ago_s)} ago)</span>`;
     qtext.innerHTML = html;
-    qdetail.innerHTML = '<ul>' + (q.pending.length ? '<li class="dim">Waiting:</li>' + q.pending.map((n, i) => `<li>${i + 1}. ${esc(n)}</li>`).join('') : '<li class="dim">Nothing is waiting.</li>')
-      + '<li class="dim" style="margin-top:6px">Last finished:</li>' + q.done.map(d => `<li>${esc(d.name)} – ${d.code === 0 ? 'ok' : '<span class="bad">exit ' + d.code + '</span>'}, ${dur(d.secs)}, ${dur(d.ago_s)} ago</li>`).join('') + '</ul>';
+    const total = busy + sessions;
+    $('jobsBadge').textContent = total ? total : q.pending.length && !q.alive ? '!' : '';
+    $('jobsBadge').className = q.pending.length && !q.alive ? 'bad' : '';
+    $('jobsBadge').title = `${busy} jobs running, ${sessions} sessions fixing scenes, ${q.pending.length} waiting`;
+    if (tab === 'jobs') drawJobs();
   } catch { qtext.textContent = 'Queue: review server not reachable'; qbox.classList.remove('alive'); }
+}
+const barHtml = (r, cls) => `<span class="bar${r.percent == null ? ' unknown' : ''}"><i style="width:${r.percent ?? 100}%"></i></span>`;
+const progressNote = r => [r.frame && r.total ? `frame ${r.frame} of ${r.total}` : '', 'running ' + dur(r.elapsed_s), r.eta_s != null ? 'about ' + dur(r.eta_s) + ' left' : '', r.note].filter(Boolean).join(' · ');
+function logBox(id, text) {
+  const pre = el('pre', {textContent:text || '(no output yet)'});
+  queueMicrotask(() => { pre.scrollTop = pre.scrollHeight; });
+  return pre;
+}
+function logToggle(id, text, fetchIt) {
+  const box = el('div'), on = openLogs.has(id);
+  const b = el('button', {textContent:on ? 'Hide log' : 'Log', onclick:async () => {
+    if (openLogs.has(id)) openLogs.delete(id); else { openLogs.add(id); if (fetchIt) finishedLogs[id] = (await api('/api/joblog?' + new URLSearchParams({name:id}))).log; }
+    drawJobs();
+  }});
+  box.append(b);
+  if (on) box.append(logBox(id, fetchIt ? finishedLogs[id] : text));
+  return box;
+}
+function drawJobs() {
+  const q = lastQueue, page = [];
+  if (!q || q.disabled) return $('jobs').replaceChildren(el('p', {className:'dim', textContent:'No render queue in this film.'}));
+  const sec = (title, kids, empty) => page.push(el('h2', {textContent:title}), ...(kids.length ? kids : [el('p', {className:'dim', textContent:empty, style:'margin:0 0 6px'})]));
+  const head = (...kids) => el('div', {className:'head'}, ...kids);
+  const state = el('p', {className:q.alive ? 'dim' : 'bad', textContent:q.alive ? 'The render queue is running.' : 'The render queue is not active. Double-click "Start film.command" in the film folder, or run ./film queue.'});
+  page.push(state);
+  const running = [];
+  if (q.running) {
+    const r = q.running, card = el('div', {className:'job'});
+    card.append(head(el('b', {textContent:r.name}), el('span', {className:'dim', textContent:'queue'}), el('span', {innerHTML:barHtml(r)}), el('b', {textContent:r.percent == null ? '' : Math.round(r.percent) + ' %'}),
+      el('span', {className:'dim', textContent:progressNote(r)})), logToggle(r.id, r.log, false));
+    running.push(card);
+  }
+  for (const d of q.direct) running.push(el('div', {className:'job'}, head(el('b', {textContent:d.name}), el('span', {className:'dim', textContent:'Blender, started outside the queue'}),
+    el('span', {className:'dim', textContent:`running ${dur(d.elapsed_s)} · last output ${dur(d.quiet_s)} ago`}))));
+  sec(`Running now (${running.length})`, running, 'Nothing is rendering.');
+  const marks = Object.entries(corr).sort((a, b) => a[1].since_ts - b[1].since_ts).map(([name, m]) => el('div', {className:'job corr'},
+    head(el('b', {textContent:name}), el('span', {className:m.stale ? 'bad' : 'dim', textContent:m.stale ? `stale? not renewed for ${dur(m.idle_s)}` : `since ${clock(m.since_ts)} · ${dur(m.age_s)}`})),
+    el('div', {className:'dim', textContent:m.text, style:'margin-top:4px;white-space:pre-wrap'})));
+  sec(`Sessions fixing scenes (${marks.length})`, marks, 'No session is working on a scene.');
+  sec(`Waiting in the queue (${q.pending.length})`, q.pending.map((p, i) => el('div', {className:'job'}, head(el('span', {className:'dim', textContent:i + 1 + '.'}), el('b', {textContent:p.name}),
+    el('span', {className:'dim', textContent:`waiting ${dur(p.waiting_s)}`})))), 'Nothing is waiting.');
+  sec('Finished lately', q.done.map(d => el('div', {className:'job' + (d.code ? ' bad' : '')}, head(el('b', {textContent:d.name}),
+    el('span', {className:d.code ? 'bad' : 'dim', textContent:d.code ? `failed (exit ${d.code})` : 'ok'}), el('span', {className:'dim', textContent:`${dur(d.secs)} · ${dur(d.ago_s)} ago`})),
+    logToggle(d.id, '', true))), 'Nothing yet.');
+  const top = $('jobs').scrollTop;
+  $('jobs').replaceChildren(...page);
+  $('jobs').scrollTop = top;
 }
 queueTick(); setInterval(queueTick, 3000);
 scan();

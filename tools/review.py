@@ -1,7 +1,8 @@
 """Review tool: watch the whole film in the browser and put comments straight onto the picture.
 
-The director chooses a folder, plays the videos back to back, steps through single frames with the arrow keys, comments at any spot of the
-picture (stored as JSON) and then says "scene 1 done" in the chat.
+The director picks a scene or file in the tree of the film's renders folder (every file is shown), plays the videos back to back, steps
+through single frames with the arrow keys, comments at any spot of the picture (stored as JSON) and then says "scene 1 done" in the chat.
+The tab "Jobs" shows everything that is running, waiting or just finished (render queue, direct Blender runs, sessions fixing a scene).
 
   python3 -I review.py serve FOLDER [--sheets DIR] [--renders DIR] [--sound-dir DIR] [--catalog CSV] [--fps 24] [--port 8765] [--no-open]   (./film review)
   python3 -I review.py list FOLDER [S03 …] [--all] [--json]                    (./film comments)
@@ -92,18 +93,104 @@ def walk(renders):
         yield path
 
 
-def more_folders(renders, known):
-    """All other folders with media below renders/. An image sequence counts towards its parent folder, where it is one scene."""
-    found = {}
-    for path in walk(renders):
-        if any(path == k or path.startswith(k + os.sep) for k in known):
+# ---------- File tree ----------
+
+def tree_tops(renders, *extra):
+    """Folders at the top of the tree: the renders folder, plus the given folders if they lie outside of it."""
+    tops = []
+    for p in (renders, *extra):
+        if p and os.path.isdir(p) and not any(p == t or p.startswith(t + os.sep) for t in tops):
+            tops.append(p)
+    return tops
+
+
+def in_tops(tops, path):
+    real = os.path.realpath(path)
+    return any(os.path.commonpath([os.path.realpath(t), real]) == os.path.realpath(t) for t in tops)
+
+
+def is_scene_dir(path):
+    """A folder that holds exactly one scene: one video, or a frames/ folder, or a numbered image sequence."""
+    return len(files_in(path, VIDEO)) == 1 or bool(files_in(os.path.join(path, "frames"), IMAGE)) or is_sequence(files_in(path, IMAGE))
+
+
+def scene_of_dir(tops, path):
+    """The scene folder this folder belongs to (the folder itself or its frames/), else None. Tops never are scenes."""
+    if path in tops:
+        return None
+    up = os.path.dirname(path)
+    if os.path.basename(path) == "frames" and up not in tops and is_scene_dir(up):
+        return up
+    return path if is_scene_dir(path) else None
+
+
+def list_dir(tops, path):
+    """One level of the tree. `open` says what the page shows on a click: scan folder `root`, scene `name`, file `file` below root."""
+    if not os.path.isdir(path) or not in_tops(tops, path):
+        raise Problem(f"Folder not found: {path}")
+    try:
+        names = os.listdir(path)
+    except PermissionError:
+        raise Problem(f"No access to {path}")
+    here = scene_of_dir(tops, path)
+    dirs, files = [], []
+    for n in sorted((n for n in names if not n.startswith(".") and n != STORE), key=natural):
+        p = os.path.join(path, n)
+        if os.path.isdir(p):
+            sd = scene_of_dir(tops, p)
+            dirs.append({"name": n, "path": p, "kind": "dir", "open": {"root": os.path.dirname(sd), "name": os.path.basename(sd), "file": os.path.basename(sd)} if sd else None})
             continue
-        images, videos = files_in(path, IMAGE), files_in(path, VIDEO)
-        if not images and not videos:
-            continue
-        target = os.path.dirname(path) if is_sequence(images) and path != renders else path
-        found[target] = found.get(target, 0) + (len(images) + len(videos) if target == path else 1)
-    return [{"path": p, "label": os.path.basename(renders) if p == renders else os.path.relpath(p, renders), "count": n} for p, n in sorted(found.items())]
+        low = n.lower()
+        kind = "video" if low.endswith(VIDEO) else "image" if low.endswith(IMAGE) else "audio" if low.endswith(AUDIO) else "file"
+        target = None
+        if kind in ("video", "image"):
+            target = {"root": os.path.dirname(here), "name": os.path.basename(here), "file": os.path.relpath(p, os.path.dirname(here))} if here \
+                else {"root": path, "name": None, "file": n}
+        files.append({"name": n, "path": p, "kind": kind, "open": target, "size": mtime_size(p)})
+    return {"path": path, "entries": dirs + files}
+
+
+def mtime_size(path):
+    try:
+        return os.stat(path).st_size
+    except OSError:
+        return 0
+
+
+def comment_state(c, version):
+    """open / waiting (implemented, no new render yet) / ready (render is newer than the fix) / blocked / done."""
+    if c["status"] != "implemented":
+        return c["status"]
+    return "ready" if version > c.get("implemented_at", float("inf")) else "waiting"
+
+
+def node_path(root, scene):
+    """Path of the tree node of a scene: its folder, or the loose file."""
+    rel = scene["video"] or scene["frames"][0]["file"]
+    return os.path.join(root, rel.split("/")[0])
+
+
+def review_summary(tops):
+    """Comment counts for the tree badges: per scene node, and per folder with comments how many scenes are reviewed."""
+    nodes, dirs = {}, {}
+    for top in tops:
+        for path, subs, _ in os.walk(top):
+            subs[:] = sorted((d for d in subs if not d.startswith(".") and d not in (STORE, "frames")), key=natural)
+            if not os.path.isdir(os.path.join(path, STORE)):
+                continue
+            try:
+                scenes = scan(path)
+            except Problem:
+                continue
+            dirs[path] = {"total": len(scenes), "reviewed": sum(1 for s in scenes if s["reviewed"])}
+            for s in scenes:
+                n = {k: 0 for k in ("open", "blocked", "ready", "waiting")}
+                for c in s["comments"]:
+                    st = comment_state(c, s["version"])
+                    if st in n:
+                        n[st] += 1
+                nodes[node_path(path, s)] = {**n, "reviewed": s["reviewed"], "fresh": s["fresh"]}
+    return {"nodes": nodes, "dirs": dirs}
 
 
 def all_videos(renders):
@@ -393,8 +480,35 @@ def job_label(name):
     return (m.group(1) if m else name).replace("_", " ")
 
 
-def queue_status(jobs, shots, fps):
-    """State of the queue from jobs/ (read only): running job with percent, waiting ones, last finished ones."""
+def direct_runs(renders, skip):
+    """Blender runs that were not started by the queue: renders/.running/<pid> holds "<name> <start> <last progress>"."""
+    out, t = [], time.time()
+    folder = os.path.join(renders, ".running") if renders else ""
+    for pid in os.listdir(folder) if folder and os.path.isdir(folder) else []:
+        parts = read_text(os.path.join(folder, pid)).split()
+        try:
+            alive = pid.isdigit() and os.kill(int(pid), 0) is None
+        except PermissionError:
+            alive = True
+        except (OSError, ValueError):
+            alive = False
+        if len(parts) < 3 or not alive or parts[0] in skip:      # skip: the Blender run of a job of the queue, listed there
+            continue
+        with contextlib.suppress(ValueError):
+            out.append({"name": parts[0].replace("_", " "), "elapsed_s": round(t - float(parts[1])), "quiet_s": round(t - float(parts[2]))})
+    return out
+
+
+def job_log(jobs, name, lines=40):
+    """Last lines of the log of a queue job (running jobs write their log into done/ from the start)."""
+    if not re.match(r"^[\w.\-]+$", name or ""):
+        raise Problem("Invalid job name.")
+    text = read_text(os.path.join(jobs, "done", name + ".log"), 16384)
+    return "\n".join(text.replace("\r", "\n").splitlines()[-lines:])
+
+
+def queue_status(jobs, shots, fps, renders="", detail=False):
+    """State of the queue from jobs/ (read only): running job with percent, waiting ones, last finished ones; with `detail` also the log."""
     t = time.time()
     done_dir, run_dir, pend_dir = (os.path.join(jobs, d) for d in ("done", "running", "pending"))
     alive_ts, alive_job, alive_start = 0.0, "-", 0.0
@@ -403,8 +517,11 @@ def queue_status(jobs, shots, fps):
         with contextlib.suppress(ValueError):
             alive_ts, alive_job, alive_start = float(parts[0]), parts[1], float(parts[2])
     running = files_in(run_dir, (".sh",))
+    pending = []
+    for f in sorted(files_in(pend_dir, (".sh",))):
+        pending.append({"name": job_label(f[:-3]), "waiting_s": round(max(0, t - mtime(os.path.join(pend_dir, f))))})
     out = {"alive": bool(running) or (alive_ts > 0 and t - alive_ts < 30), "idle_s": round(t - alive_ts) if alive_ts else None,
-           "running": None, "pending": [job_label(f[:-3]) for f in sorted(files_in(pend_dir, (".sh",)))], "done": []}
+           "running": None, "pending": pending, "done": [], "direct": []}
     finished = []
     for f in files_in(done_dir, (".status",)):
         parts = read_text(os.path.join(done_dir, f)).split()
@@ -412,9 +529,11 @@ def queue_status(jobs, shots, fps):
             with contextlib.suppress(OSError, ValueError):
                 finished.append((os.path.getmtime(os.path.join(done_dir, f)), f[:-7], int(parts[0]), float(parts[1])))
     finished.sort(reverse=True)
-    out["done"] = [{"name": job_label(n), "code": c, "secs": round(s), "ago_s": round(t - m)} for m, n, c, s in finished[:6]]
+    out["done"] = [{"id": n, "name": job_label(n), "code": c, "secs": round(s), "ago_s": round(t - m)} for m, n, c, s in finished[:15 if detail else 6]]
+    skip = set()
     if running:
         name = sorted(running)[0][:-3]
+        skip.add(JOB_RE.match(name).group(1) if JOB_RE.match(name) else name)
         start = alive_start if alive_job == name and alive_start else os.path.getmtime(os.path.join(run_dir, name + ".sh"))
         elapsed = max(0, t - start)
         label = job_label(name)
@@ -439,9 +558,12 @@ def queue_status(jobs, shots, fps):
                 note = "estimate from earlier runs"
             else:
                 note = "progress unknown"
-        out["running"] = {"name": label, "elapsed_s": round(elapsed), "percent": None if pct is None else round(pct, 1),
+        out["running"] = {"id": name, "name": label, "elapsed_s": round(elapsed), "percent": None if pct is None else round(pct, 1),
                           "frame": frames[-1] if frames else None, "total": total or None,
                           "eta_s": None if eta is None else round(eta), "note": note}
+        if detail:
+            out["running"]["log"] = job_log(jobs, name, 12)
+    out["direct"] = direct_runs(renders, skip)
     return out
 
 
@@ -545,6 +667,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         self.guarded(self.post)
 
+    def tree_dirs(self):
+        return tree_tops(self.renders, self.default_root, self.sheet_root)
+
+    def tops(self):
+        """Tops of the tree for the page; the renders folder carries the name of the film."""
+        film = os.path.basename(self.project).replace("_", " ").replace("-", " ")
+        return [{"path": t, "label": film if t == self.renders else os.path.basename(t)} for t in self.tree_dirs()]
+
     def root(self, value):
         return os.path.abspath(os.path.expanduser(value or self.default_root))
 
@@ -569,21 +699,17 @@ class Handler(BaseHTTPRequestHandler):
             for s in scenes:
                 s["audio"] = sound_for(self.sound_dir, s["video"])
             return self.send({"root": root, "default": self.default_root, "fps": self.fps, "scenes": scenes, "sheets": sheets,
-                              "has_sounds": bool(self.catalog),
-                              "folders": more_folders(self.renders, [self.default_root, self.sheet_root]) if self.renders else [],
+                              "has_sounds": bool(self.catalog), "film": os.path.basename(self.project), "tops": self.tops(),
                               "videos": all_videos(self.renders) if self.renders else []})
         if url.path == "/api/queue":
-            q = queue_status(self.jobs, self.shots, self.fps) if self.jobs else {"alive": False, "disabled": True}
+            q = queue_status(self.jobs, self.shots, self.fps, self.renders, bool(q.get("detail"))) if self.jobs else {"alive": False, "disabled": True}
             return self.send({**q, "corrections": corrections(self.default_root)})   # markers live, without "Reload"
-        if url.path == "/api/dirs":
-            path = self.root(q.get("path"))
-            while not os.path.isdir(path):
-                path = os.path.dirname(path)
-            try:
-                dirs = sorted((d for d in os.listdir(path) if not d.startswith(".") and os.path.isdir(os.path.join(path, d))), key=natural)
-            except PermissionError:
-                raise Problem(f"No access to {path}")
-            return self.send({"path": path, "parent": os.path.dirname(path), "dirs": dirs})
+        if url.path == "/api/joblog":
+            return self.send({"log": job_log(self.jobs, q.get("name", "")) if self.jobs else ""})
+        if url.path == "/api/ls":
+            return self.send(list_dir(self.tree_dirs(), os.path.abspath(os.path.expanduser(q.get("path", "")))))
+        if url.path == "/api/summary":
+            return self.send(review_summary(self.tree_dirs()))
         if url.path == "/media":
             return self.media(inside(self.root(q.get("root")), q.get("file", ""), VIDEO + IMAGE + AUDIO))
         self.send({"error": "Unknown address"}, code=404)
