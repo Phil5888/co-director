@@ -12,7 +12,7 @@ Your own short animated film with Blender and Claude.
   <img src="media/insects.webp" width="640" alt="Silent clip in the anime 1 style: four insects play a rock concert in a stadium">
   <br>
   <em>From the short film "Insects", the first one in the <a href="styles/anime1/README.md">anime 1</a> style (excerpt, silent here).
-  The characters are based on drawings, used with permission.</em>
+  The characters are based on drawings by <a href="https://www.instagram.com/gelwert">@gelwert</a>, used with permission.</em>
 </p>
 
 You say what you want to see. Claude builds the film, shows you pictures and asks before it goes on.
