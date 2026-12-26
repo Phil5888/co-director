@@ -12,12 +12,16 @@ Your own short animated film with Blender and Claude.
   <img src="media/insects.webp" width="640" alt="Silent clip in the anime 1 style: four insects play a rock concert in a stadium">
   <br>
   <em>From the short film "Insects", the first one in the <a href="styles/anime1/README.md">anime 1</a> style (excerpt, silent here).
+  <a href="https://www.youtube.com/watch?v=M04EUoycScw">Watch the whole film on YouTube</a>.
   The characters are based on drawings by <a href="https://www.instagram.com/gelwert">@gelwert</a>, used with permission.</em>
 </p>
 
 **Watch the films:** finished films made with co-director are on the YouTube channel
-[co-director-films](https://www.youtube.com/channel/UCutqEZuKvbpaDhNIdZMmI8A). The first one is
-["The Bell Tower"](https://www.youtube.com/watch?v=IPLFfbQ6nZU), more will follow.
+[co-director-films](https://www.youtube.com/channel/UCutqEZuKvbpaDhNIdZMmI8A), and more will follow:
+
+- ["The Bell Tower"](https://www.youtube.com/watch?v=IPLFfbQ6nZU) (blocks)
+- ["Insects"](https://www.youtube.com/watch?v=M04EUoycScw) (anime)
+- ["The Firefly"](https://www.youtube.com/watch?v=_9xqjuztflk) (paper-cut)
 
 You say what you want to see. Claude builds the film, shows you pictures and asks before it goes on.
 You do **not need to program, read code or operate Blender**. You are the director, Claude is your co-director.
