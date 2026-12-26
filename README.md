@@ -22,6 +22,7 @@ Your own short animated film with Blender and Claude.
 - ["The Bell Tower"](https://www.youtube.com/watch?v=IPLFfbQ6nZU) (blocks)
 - ["Insects"](https://www.youtube.com/watch?v=M04EUoycScw) (anime)
 - ["The Firefly"](https://www.youtube.com/watch?v=_9xqjuztflk) (paper-cut)
+- ["The Dandelion"](https://www.youtube.com/watch?v=EJdpJiJUeSc) (needle felt)
 
 You say what you want to see. Claude builds the film, shows you pictures and asks before it goes on.
 You do **not need to program, read code or operate Blender**. You are the director, Claude is your co-director.
