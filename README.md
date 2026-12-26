@@ -16,6 +16,13 @@ Your own short animated film with Blender and Claude.
   The characters are based on drawings by <a href="https://www.instagram.com/gelwert">@gelwert</a>, used with permission.</em>
 </p>
 
+<p align="center">
+  <img src="media/red_thread.webp" width="640" alt="Silent clip in the watercolor style: a child and a striped cat play with a red ball of wool, first in a room, then on a meadow, and rest under a tree in the evening">
+  <br>
+  <em>From the short film "The Red Thread", the first one in the <a href="styles/watercolor/README.md">watercolor</a> style (excerpt, silent here).
+  <a href="https://www.youtube.com/watch?v=scfT83E4Dr8">Watch the whole film on YouTube</a>.</em>
+</p>
+
 **Watch the films:** finished films made with co-director are on the YouTube channel
 [co-director-films](https://www.youtube.com/channel/UCutqEZuKvbpaDhNIdZMmI8A), and more will follow:
 
@@ -23,15 +30,15 @@ Your own short animated film with Blender and Claude.
 - ["Insects"](https://www.youtube.com/watch?v=M04EUoycScw) (anime)
 - ["The Firefly"](https://www.youtube.com/watch?v=_9xqjuztflk) (paper-cut)
 - ["The Dandelion"](https://www.youtube.com/watch?v=EJdpJiJUeSc) (needle felt)
-- ["The Red Thread"](https://www.youtube.com/watch?v=scfT83E4Dr8) (a watercolor look of its own, not one of the included styles)
+- ["The Red Thread"](https://www.youtube.com/watch?v=scfT83E4Dr8) (watercolor)
 
 You say what you want to see. Claude builds the film, shows you pictures and asks before it goes on.
 You do **not need to program, read code or operate Blender**. You are the director, Claude is your co-director.
 
-For the first film: **one scene, at most 30 seconds** (the "short path"). Four styles come with it: blocks (voxel, the
-easiest start), paper-cut, needle felt and an anime look. For a look of your own, or one like a film you know, Claude offers reference pictures
-to choose from and puts them beside its own pictures until you are happy ([docs/NEW_STYLE.md](docs/NEW_STYLE.md), new and not yet used on a
-whole film). The film itself can be in any language you choose.
+For the first film: **one scene, at most 30 seconds** (the "short path"). Five styles come with it: blocks (voxel, the
+easiest start), paper-cut, needle felt, an anime look and watercolor. For a look of your own, or one like a film you know, Claude offers reference pictures
+to choose from and puts them beside its own pictures until you are happy ([docs/NEW_STYLE.md](docs/NEW_STYLE.md), used for one
+whole film so far, "The Red Thread"). The film itself can be in any language you choose.
 
 > **Status:** work in progress. You do not have to program, but installing the programs once may still need the Terminal. The process was
 > developed on one film, in German, and translated afterwards. Films have only been made with it on macOS. Neither the English version nor
@@ -255,7 +262,7 @@ My idea: <tell in a few sentences what you want to see>
 | `docs/` | the process: phases and sign-offs, critique, revision, render loop ([docs/README.md](docs/README.md)) |
 | `tools/` | `film` (all commands) and the tools behind it |
 | `template/` | the skeleton of a new film |
-| `styles/` | style packs: `voxel` (blocks), `papercut`, `felt`, `anime1` ([styles/README.md](styles/README.md)) |
+| `styles/` | style packs: `voxel` (blocks), `papercut`, `felt`, `anime1`, `watercolor` ([styles/README.md](styles/README.md)) |
 | `film-agents/`, `film-skills/` | agents and skills (`film-*`) that every film gets |
 | `media/` | the clip and pictures of this page (not copied into films) |
 | `.claude-plugin/`, `skills/` | the Claude plugin: one skill that starts a new film (`/co-director:new-film`) |
