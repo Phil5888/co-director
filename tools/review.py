@@ -124,6 +124,11 @@ def scene_of_dir(tops, path):
     return path if is_scene_dir(path) else None
 
 
+def scene_time(path):
+    """When a scene folder was rendered: its newest video (else the folder itself)."""
+    return max([mtime(os.path.join(path, v)) for v in files_in(path, VIDEO)] or [mtime(path)])
+
+
 def list_dir(tops, path):
     """One level of the tree. `open` says what the page shows on a click: scan folder `root`, scene `name`, file `file` below root."""
     if not os.path.isdir(path) or not in_tops(tops, path):
@@ -138,7 +143,7 @@ def list_dir(tops, path):
         p = os.path.join(path, n)
         if os.path.isdir(p):
             sd = scene_of_dir(tops, p)
-            dirs.append({"name": n, "path": p, "kind": "dir", "open": {"root": os.path.dirname(sd), "name": os.path.basename(sd), "file": os.path.basename(sd)} if sd else None})
+            dirs.append({"name": n, "path": p, "kind": "dir", "mtime": scene_time(p) if sd else mtime(p), "open": {"root": os.path.dirname(sd), "name": os.path.basename(sd), "file": os.path.basename(sd)} if sd else None})
             continue
         low = n.lower()
         kind = "video" if low.endswith(VIDEO) else "image" if low.endswith(IMAGE) else "audio" if low.endswith(AUDIO) else "file"
@@ -146,15 +151,8 @@ def list_dir(tops, path):
         if kind in ("video", "image"):
             target = {"root": os.path.dirname(here), "name": os.path.basename(here), "file": os.path.relpath(p, os.path.dirname(here))} if here \
                 else {"root": path, "name": None, "file": n}
-        files.append({"name": n, "path": p, "kind": kind, "open": target, "size": mtime_size(p)})
+        files.append({"name": n, "path": p, "kind": kind, "open": target, "mtime": mtime(p)})
     return {"path": path, "entries": dirs + files}
-
-
-def mtime_size(path):
-    try:
-        return os.stat(path).st_size
-    except OSError:
-        return 0
 
 
 def comment_state(c, version):

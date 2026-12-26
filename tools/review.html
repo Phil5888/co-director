@@ -7,7 +7,7 @@
 <style>
 :root { --bg:#191919; --panel:#222; --line:#383838; --text:#e6e6e6; --dim:#a0a0a0; --pin:#ffb02e; --done:#6fbf73; --wait:#9aa7b5; --ready:#62b0ff; --blocked:#ff6b5e; --corr:#c792ea; color-scheme:dark; }
 * { box-sizing:border-box; }
-body { margin:0; height:100vh; display:grid; grid-template:auto auto 1fr / 300px 1fr 310px; background:var(--bg); color:var(--text);
+body { margin:0; height:100vh; display:grid; grid-template:auto auto 1fr / 360px 1fr 310px; background:var(--bg); color:var(--text);
   font:14px/1.45 system-ui, sans-serif; overflow:hidden; }
 button, textarea, input { font:inherit; color:inherit; background:#2e2e2e; border:1px solid var(--line); border-radius:5px; padding:4px 10px; }
 button { cursor:pointer; }
@@ -36,6 +36,7 @@ nav .row .arrow:hover { color:var(--text); }
 nav .row .icon { flex:none; width:16px; text-align:center; color:var(--dim); font-size:11px; }
 nav .row .label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border:0; background:none; padding:2px 4px; text-align:left; }
 nav .row .label[disabled] { cursor:default; }
+nav .row .when { flex:none; color:var(--dim); font-size:11px; font-variant-numeric:tabular-nums; margin-left:4px; }
 nav .row .badge { flex:none; font-size:12px; }
 nav .more { margin:2px 0 2px 36px; padding:1px 8px; font-size:12px; }
 nav .top { font-weight:600; }
@@ -330,6 +331,13 @@ function badge(path, isDir) {
   else if (isDir && names.length && (defaultRoot === path || defaultRoot.startsWith(path + '/'))) add('corr', ` ✎ ${names.length}`, 'Sessions are fixing scenes');
   return out;
 }
+/* When a file was written: today only the time, otherwise day and month (and the year if it is another one). */
+function when(ts) {
+  if (!ts) return '';
+  const d = new Date(ts * 1000), now = new Date(), opts = d.toDateString() === now.toDateString() ? {} : {day:'numeric', month:'short', ...(d.getFullYear() !== now.getFullYear() ? {year:'numeric'} : {})};
+  return d.toLocaleString('en-GB', {...opts, hour:'2-digit', minute:'2-digit'});
+}
+const whenLong = ts => ts ? new Date(ts * 1000).toLocaleString('en-GB', {weekday:'short', day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit'}) : '';
 const ICON = {dir:'', video:'▶', image:'▣', audio:'♪', file:'·'};
 function drawTree() {
   const here = scene && nodeOf(scene), rows = [];
@@ -344,7 +352,7 @@ function drawTree() {
         el('span', {className:'icon', textContent:ICON[n.kind]}),
         el('button', {className:'label', textContent:n.name, title:n.path, disabled:!dir && !n.open,
           onclick:() => n.open ? openTarget(n.open) : dir && toggle(n.path)}),
-        badge(n.path, dir));
+        el('span', {className:'when', textContent:when(n.mtime), title:'Written ' + whenLong(n.mtime)}), badge(n.path, dir));
       rows.push(row);
       if (dir && open && listing.has(n.path)) {
         const kids = listing.get(n.path);
@@ -383,7 +391,8 @@ function show(i) {
 function status() {
   const f = scene.frames[index];
   $('seek').max = frameCount() - 1; $('seek').value = index;
-  $('info').textContent = (f?.shot ? `${f.shot} +${f.sec.toFixed(2)} s · ` : '') + `${scene.name} ${(index / fps).toFixed(2)} s · frame ${frameNo(index)} of ${frameCount()}`;
+  $('info').textContent = (f?.shot ? `${f.shot} +${f.sec.toFixed(2)} s · ` : '') + `${scene.name} ${(index / fps).toFixed(2)} s · frame ${frameNo(index)} of ${frameCount()} · rendered ${when(scene.version)}`;
+  $('info').title = 'Rendered ' + whenLong(scene.version);
   drawPins(); syncOther();
   if (spanFrom != null && !playing) drawMarks();
   document.querySelectorAll('.card').forEach(c => c.classList.toggle('here', +c.dataset.frame === frameNo(index)));

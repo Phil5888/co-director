@@ -179,7 +179,7 @@ the start time, and refreshes every 3 s. Variants (`S03_fog`) show the marker of
   closes a folder, a click on the name shows the scene, video or picture; a scene folder (video + `frames/`) is one scene, a click on a frame file
   opens that frame. The page always opens the folders down to the scene you are looking at and remembers which ones were open. The numbers
   next to the names are the same as before (open comments, "check", "?" waiting for you, "new", ✓ reviewed); a closed folder adds up everything inside it
-  ("0/25 ✓" = reviewed scenes). Files the page cannot show (`.md`, `.csv`, sound) are listed in grey. A folder with very many files shows the first 400 and a button for the rest.
+  ("0/25 ✓" = reviewed scenes). Every entry shows when it was written (today only the time; the full date on hover), and the line under the picture says when the scene was rendered. Files the page cannot show (`.md`, `.csv`, sound) are listed in grey. A folder with very many files shows the first 400 and a button for the rest.
   "All scenes back to back", Page ↑ ↓ and "Compare with …" work within the folder of the scene you opened.
 - **Tab "Jobs"** (top left; the number is what is running): everything going on right now, one card each: the job of the render queue (progress, time
   left, **log** on a click), Blender runs that were started outside of the queue, **sessions fixing a scene** (the markers below), what is waiting in the
