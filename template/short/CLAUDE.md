@@ -29,6 +29,7 @@ If the film grows beyond that, tell the director; then the full process applies.
    If there are characters: after the briefing (and the style) the character sheet (`co-director/docs/NEW_PROJECT.md` "Character sheet in the short path"),
    continue only after the director's OK. Before the real build the storyboard ("Storyboard before building"): placeholders only,
    `./film stills S01`, `./film storyboard`, image critic, director's OK. Only then details and movement.
+   When the shot list has its Sound column, write the cue sheet (`./film cue-sheet`, `docs/sound/CUE_SHEET.md`) and show it: it is the checklist of the sounds.
    Before every preview `./film check S01`; afterwards `./film stills-check S01` and a contact sheet `./film sheet S01 --frames 3`.
 6. Before showing it, run the blind image critic (`film-image-critic`) once on the contact sheet and fix the clear things yourself.
 7. The director approves: briefing (`docs/BRIEFING.md`), character sheet, storyboard, preview, final render. No final render without approval.

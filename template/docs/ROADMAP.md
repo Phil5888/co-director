@@ -21,7 +21,8 @@ merged, `./film backup`.
 ## Phase 1: Shot list and sound idea
 - [ ] **S1.1 Shot list** `story/SHOTS.md`. Per shot: framing, focal length, movement, duration, **view direction and "face visible?" per
   character**, props with position relative to the character, light, sound. Grilling. ⚙️ Opus · medium
-- [ ] **S1.2 Sound sketch**: list of the sounds that carry the story, and temp audio sources (CC0). ⚙️ Opus · low
+- [ ] **S1.2 Sound sketch**: list of the sounds that carry the story (`./film cue-sheet` turns the Sound column into the checklist
+  `docs/sound/CUE_SHEET.md`), and temp audio sources (CC0). ⚙️ Opus · low
 - [ ] **S1.3 Story critique 2**: blind critic on the shot list (`./film blind`); world rules shown before first use? Motive of every
   character in the picture? ⚙️ Opus · medium
 - [ ] **S1.4 Storyboard** (`NEW_PROJECT.md` "Storyboard before building"): placeholders, one picture per shot, `./film storyboard`,

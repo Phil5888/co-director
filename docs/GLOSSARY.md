@@ -28,6 +28,7 @@ the German column is what Claude says when the film language is German.
 | world rule (W1) | Welt-Regel | something that is always true in this film | etwas, das in diesem Film immer gilt |
 | motive (M1) | Motiv | what a character wants, visible on screen | was eine Figur will, im Bild sichtbar |
 | picture lock | Bildsperre | from now on the picture does not change | ab jetzt ändert sich das Bild nicht mehr |
+| cue sheet | Tonliste | checklist of every sound the film needs: time, what is on screen, sound | Checkliste aller Klänge des Films: Zeit, was im Bild ist, welcher Ton |
 | timing lock | Timing-Sperre | from now on no shot changes its length | ab jetzt ändert keine Einstellung ihre Länge |
 | screening | Sichtpunkt | a moment when a test viewer watches | ein Moment, in dem eine Testperson zuschaut |
 | handover | Übergabe | short note for the next session | kurze Notiz für die nächste Sitzung |

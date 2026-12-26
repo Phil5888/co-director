@@ -123,6 +123,7 @@ case "$CMD" in
 ./film assemble SCENE                 PNG sequence → MP4
 ./film lock-check [FOLDER] [PATTERN]  Timing lock (TIMING_LOCK) against shot plan and scene videos (default scene folders); 1 = length changed
 ./film cut [preview|final]            The whole film in one piece (title + all scenes) → renders/cut/<name>[_preview].mp4 and timeline.csv
+./film cue-sheet [write|check]       Cue sheet (sound checklist: time, what is on screen, sound needed) from the shot list → docs/sound/CUE_SHEET.md
 ./film sound-list [check|md|draft]    Sound list (SOUND_LIST_TOOL): check sound rules and sync points, write a readable list
 ./film sounds search|fetch|page|choose|check   Sound collection: Freesound candidates, samples A/B/C, choice with license list
 ./film sound-mix [SCENE…|film]        Rough mix from the sound list → SOUND_DIR/SCENE.wav (+ .csv); ./film review plays it; film = whole film
@@ -313,6 +314,10 @@ EOF_H
     esac
     run python3 -I "$MT/cut.py" film --lock "$TIMING_LOCK" --shots "$SHOTS_CSV" --videos "$V" --pattern "$M" \
       ${TITLE_VIDEO:+--title "$TITLE_VIDEO"} -o "$O" --timeline "$Z" ;;
+  cue-sheet)   # sound checklist from the shot list; ticks and notes survive writing it again; check = only validate
+    export_shots; mkdir -p docs/sound
+    run python3 -I "$MT/cue_sheet.py" "${1:-write}" --shots "$SHOTS_CSV" --text "${SHOTS_TEXT:-docs/story/SHOTS.md}" --out "${CUE_SHEET:-docs/sound/CUE_SHEET.md}" \
+      --timeline "${CUT_DIR:-renders/cut}/timeline.csv" --lang "${FILM_LANGUAGE:-en}" ;;
   sound-list)   # the film's sound list: check (default), md (readable version), draft [--new] (once, from the shot list)
     : "${SOUND_LIST_TOOL:?SOUND_LIST_TOOL is missing in film.conf}"; run python3 -I "$SOUND_LIST_TOOL" "${@:-check}" ;;
   sounds)    # sound collection: search, fetch, page [--embed], choose SOUND VARIANT, check (licenses)
