@@ -3,7 +3,7 @@
 Your own short animated film with Blender and Claude.
 
 <p align="center">
-  <img src="media/demo.webp" width="720" alt="Silent clip with shots from three films: a village of blocks at night, a needle-felted hedgehog in a bakery, a paper-cut boy in a forest">
+  <img src="media/demo.webp" width="720" alt="Silent clip with shots from three films: a village of blocks at night, a needle-felted creature beside a giant dandelion, a paper-cut boy in a forest">
   <br>
   <em>Shots from three films made with co-director: blocks, needle felt and paper-cut (no sound yet).</em>
 </p>
@@ -30,15 +30,15 @@ whole film). The film itself can be in any language you choose.
 > **Sound is in beta:** generating and finding sounds is still being tried out. A short film does not get sound yet, it comes out silent.
 
 ## What you see on the way
-Pictures from one 25-second test film in needle felt. You look, say what you want, and Claude goes on.
+Pictures from one 30-second test film in needle felt. You look, say what you want, and Claude goes on.
 
-**Choose your character** from variants:
+**Check your characters**, one picture each (with two variants if you want to choose):
 
-<img src="media/characters.webp" width="720" alt="Two variants of a needle-felted hedgehog baker, side by side">
+<img src="media/characters.webp" width="720" alt="Two needle-felted characters side by side: a small pink one with long floppy ears and a big sleeping blue one">
 
 **Check the storyboard** before anything is built in detail: one rough picture per shot, with what happens and what you hear.
 
-<img src="media/storyboard.webp" width="720" alt="Storyboard sheet with six shots of the hedgehog, each with action and sound">
+<img src="media/storyboard.webp" width="720" alt="Storyboard sheet with seven shots of the film, each with action and sound">
 
 **Comment straight onto the picture** of the preview:
 
