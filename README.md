@@ -8,6 +8,13 @@ Your own short animated film with Blender and Claude.
   <em>Shots from three films made with co-director: blocks, needle felt and paper-cut (no sound yet).</em>
 </p>
 
+<p align="center">
+  <img src="media/insects.webp" width="640" alt="Silent clip in the anime 1 style: four insects play a rock concert in a stadium">
+  <br>
+  <em>From the short film "Insects", the first one in the <a href="styles/anime1/README.md">anime 1</a> style (excerpt, silent here).
+  The characters are based on drawings, used with permission.</em>
+</p>
+
 You say what you want to see. Claude builds the film, shows you pictures and asks before it goes on.
 You do **not need to program, read code or operate Blender**. You are the director, Claude is your co-director.
 
