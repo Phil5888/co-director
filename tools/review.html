@@ -89,18 +89,20 @@ select { font:inherit; color:inherit; background:#2e2e2e; border:1px solid var(-
 textarea { width:100%; min-height:70px; resize:vertical; display:block; margin-bottom:6px; }
 .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
 #controls { padding:8px 12px 10px; border-top:1px solid var(--line); }
-#track { position:relative; height:30px; margin-bottom:6px; }
-#track input { position:absolute; left:0; right:0; top:12px; width:100%; margin:0; padding:0; accent-color:var(--pin); }
-.mark { position:absolute; top:0; width:8px; height:8px; margin-left:-4px; padding:0; border-radius:50%; background:var(--pin); border:0; }
+#track { position:relative; height:44px; margin-bottom:6px; }
+#track input { position:absolute; left:0; right:0; top:26px; width:100%; margin:0; padding:0; accent-color:var(--pin); }
+.mark { position:absolute; top:14px; width:8px; height:8px; margin-left:-4px; padding:0; border-radius:50%; background:var(--pin); border:0; }
 .mark.done { background:var(--done); }
 .mark.waiting { background:var(--wait); }
 .mark.ready { background:var(--ready); }
 .mark.blocked { background:var(--blocked); }
-.span { position:absolute; top:10px; height:20px; background:#62b0ff33; border-left:2px solid var(--ready); border-right:2px solid var(--ready); pointer-events:none; }
+.span { position:absolute; top:24px; height:20px; background:#62b0ff33; border-left:2px solid var(--ready); border-right:2px solid var(--ready); pointer-events:none; }
 .span.draft { background:#ffb02e33; border-color:var(--pin); }
 #sound[aria-pressed=true] { border-color:var(--ready); color:var(--ready); }
 #spanBtn[aria-pressed=true] { border-color:var(--pin); color:var(--pin); }
-.cut { position:absolute; top:10px; width:1px; height:20px; background:#777; pointer-events:none; }
+.cut { position:absolute; top:2px; width:1px; height:42px; background:#777; pointer-events:none; }
+.shot { position:absolute; top:0; height:14px; padding:0 0 0 4px; border:0; border-radius:0; background:none; color:var(--dim); font-size:11px; line-height:14px; white-space:nowrap; cursor:pointer; }
+.shot:hover, .shot.here { color:var(--text); }
 #info { margin-left:auto; font-variant-numeric:tabular-nums; }
 .hint { color:var(--dim); font-size:12px; margin-top:6px; }
 .card { border:1px solid var(--line); border-radius:6px; padding:8px; margin-top:8px; }
@@ -396,6 +398,7 @@ function status() {
   drawPins(); syncOther();
   if (spanFrom != null && !playing) drawMarks();
   document.querySelectorAll('.card').forEach(c => c.classList.toggle('here', +c.dataset.frame === frameNo(index)));
+  document.querySelectorAll('.shot').forEach(b => b.classList.toggle('here', b.textContent === f?.shot));
 }
 function fit() {
   const w = image.naturalWidth || video.videoWidth || 16, h = image.naturalHeight || video.videoHeight || 9, a = $('area');
@@ -413,6 +416,7 @@ function setZoom(z) {   // the centre of the picture stays put
   a.scrollLeft = cx * stage.offsetWidth + stage.offsetLeft - a.clientWidth / 2; a.scrollTop = cy * stage.offsetHeight + stage.offsetTop - a.clientHeight / 2;
 }
 new ResizeObserver(() => fit()).observe($('area'));
+new ResizeObserver(() => { if (scene) drawMarks(); }).observe($('track'));   // names of the shots depend on the width
 
 /* Compare: another version of the same scene on the left, the current one on the right; comments go on the right. */
 const base = name => name.split('_')[0];
@@ -546,7 +550,19 @@ function drawPins() {
 }
 function drawMarks() {
   const max = Math.max(1, frameCount() - 1), pos = i => `calc(8px + (100% - 16px) * ${i / max})`, out = [];
-  scene.frames.forEach((f, i) => { if (i && f.shot !== scene.frames[i - 1].shot) { const d = el('div', {className:'cut'}); d.style.left = pos(i); out.push(d); } });
+  /* Every cut is a line; each shot is named at its start (what the shot list calls it), so one can say "S01-03: why is the figure not in the picture?" */
+  const width = ($('track').clientWidth || 600) - 16, cur = scene.frames[index]?.shot;
+  let free = 0;       // pixel from where the next name still fits; a name that does not fit is left out (the tooltip of the line has it)
+  scene.frames.forEach((f, i) => {
+    const first = !i, cut = i && f.shot !== scene.frames[i - 1].shot;
+    if (!f.shot || !(first || cut)) return;
+    const x = 8 + width * i / max;
+    if (cut) { const d = el('div', {className:'cut', title:f.shot}); d.style.left = pos(i); out.push(d); }
+    if (x >= free) {
+      const b = el('button', {className:'shot' + (f.shot === cur ? ' here' : ''), textContent:f.shot, title:`${f.shot}: go to the start of the shot`, onclick:() => { closeEditor(); stop(false); show(i); }});
+      b.style.left = (x - (first ? 4 : 0)) + 'px'; out.push(b); free = x + f.shot.length * 6.5 + 12;
+    }
+  });
   for (const c of visible().filter(c => c.span)) {
     const d = el('div', {className:'span'}), i0 = c.span.from_frame - 1, i1 = c.span.to_frame - 1;
     d.style.left = pos(i0); d.style.width = `calc((100% - 16px) * ${(i1 - i0) / max})`; out.push(d);

@@ -181,6 +181,10 @@ the start time, and refreshes every 3 s. Variants (`S03_fog`) show the marker of
   next to the names are the same as before (open comments, "check", "?" waiting for you, "new", ✓ reviewed); a closed folder adds up everything inside it
   ("0/25 ✓" = reviewed scenes). Every entry shows when it was written (today only the time; the full date on hover), and the line under the picture says when the scene was rendered. Files the page cannot show (`.md`, `.csv`, sound) are listed in grey. A folder with very many files shows the first 400 and a button for the rest.
   "All scenes back to back", Page ↑ ↓ and "Compare with …" work within the folder of the scene you opened.
+- **Timeline with shot names:** the lines in the bar under the picture are the cuts; each shot is named at its start with its ID from the shot list
+  (`S01-03`), the shot you are in is highlighted, a click on a name jumps to the start of the shot. If shots are too short for their names, the
+  names that do not fit are left out (the line still shows its name when you hover). This needs the single frames of the scene (`frames/`); a
+  scene with only a video has no cuts to name. With the ID the director can ask in the chat: "S01-03: why is the figure not in the picture?"
 - **Tab "Jobs"** (top left; the number is what is running): everything going on right now, one card each: the job of the render queue (progress, time
   left, **log** on a click), Blender runs that were started outside of the queue, **sessions fixing a scene** (the markers below), what is waiting in the
   queue, and the last 15 finished jobs (failed ones in red, **Log** shows the end of the output). A click on the status bar under the tabs opens it as well.
