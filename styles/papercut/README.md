@@ -16,5 +16,6 @@ Flat sheets of matt paper with a fine grain, lying in layers one behind the othe
 - Colours stay as written: `stage` switches the view transform to "Standard". With own sets do the same, and keep sky light plus
   sun at about 1 on a sheet, otherwise light colours burn out.
 - Faces are cut shapes a few millimetres in front of the head. Eyes and mouth must be large and dark; thin lines vanish in wide shots.
-- Keep the far layers well back (about 1.5 m) and the sun soft, so that the shadows of the figures do not look like second figures.
+- Keep the far layers well back (3 m or more) and the sun soft, so that the shadows of figures and trees do not show on them as
+  grey second shapes. A sheet that hangs in the sky (sun, cloud) gets `visible_shadow = False`.
 - Every layer needs its own depth (`layer`); two sheets on the same layer that overlap flicker or turn black.
