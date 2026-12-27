@@ -12,9 +12,9 @@ copies everything except `README.md`, `demo.jpg` and `s00.py` to the film's `scr
 | [`felt`](felt/README.md) | needle-felted wool | cosy small worlds, soft characters | fibres cost render time |
 | [`anime1`](anime1/README.md) | flat cartoon colours, one hard shadow, dark outlines, big shiny eyes | cheeky characters with strong expressions, music, action | lamps have no effect, light is one direction and one tint; made for EEVEE |
 | [`anime2`](anime2/README.md) | hand-drawn fight anime: strong colours, hard shadows, ink contour, painted sky | duels, action, auras and energy beams | **harder than the others, needs more fine-tuning** (poses, faces, effects); not the best first film; muscular adult figures only; made for EEVEE, about 20 s to build each figure |
-| [`watercolor`](watercolor/README.md) | soft washes, thin brown ink line, paper with an uneven border | quiet picture-book stories, children, landscapes, warm evenings | EEVEE only; always render with `--res 100` |
+| [`watercolor`](watercolor/README.md) | soft washes, thin brown ink line, paper with an uneven border | quiet picture-book stories, children, animals, landscapes, a lake, warm evenings | brings a child, a sitting fisherman and a pelican; EEVEE only; always render with `--res 100` |
 
-`papercut`, `felt`, `anime1`, `anime2` and `watercolor` have each been used for one short film only. The anime styles are numbered because more can follow
+`papercut`, `felt`, `anime1` and `anime2` have each been used for one short film only, `watercolor` for two. The anime styles are numbered because more can follow
 (`anime3`, …). With `--style own` a film gets no kit and builds its own look, following `docs/NEW_STYLE.md`.
 
 ## Adding a style
