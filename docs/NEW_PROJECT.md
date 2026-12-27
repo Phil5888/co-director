@@ -86,6 +86,7 @@ The storyboard checks framing, arrangement and mood. Movement and timing are che
 
 ## Style and references (briefing fields, every film)
 - **Style:** what should the film look like? Included are building blocks (voxel), paper-cut, needle felt, anime 1, anime 2 and watercolor (`styles/README.md`); any other style is built per film and costs more.
+  Tell the director before they choose: anime 2 is harder than the other included styles and needs more fine-tuning (more rounds, time and tokens).
   Show before asking: `styles/overview.jpg` has one demo picture per included style.
 - **References:** ask for pictures, films, games or links for style and characters; file them in `references/style/`, `references/characters/`,
   sources in `references/SOURCES.md`. If the director wants their own style, encourage them to add example pictures (not required):
