@@ -36,7 +36,7 @@ You say what you want to see. Claude builds the film, shows you pictures and ask
 You do **not need to program, read code or operate Blender**. You are the director, Claude is your co-director.
 
 For the first film: **one scene, at most 30 seconds** (the "short path"). Five styles come with it: blocks (voxel, the
-easiest start), paper-cut, needle felt, an anime look and watercolor. For a look of your own, or one like a film you know, Claude offers reference pictures
+easiest start), paper-cut, needle felt, two anime looks and watercolor. For a look of your own, or one like a film you know, Claude offers reference pictures
 to choose from and puts them beside its own pictures until you are happy ([docs/NEW_STYLE.md](docs/NEW_STYLE.md), used for one
 whole film so far, "The Red Thread"). The film itself can be in any language you choose.
 
@@ -262,7 +262,7 @@ My idea: <tell in a few sentences what you want to see>
 | `docs/` | the process: phases and sign-offs, critique, revision, render loop ([docs/README.md](docs/README.md)) |
 | `tools/` | `film` (all commands) and the tools behind it |
 | `template/` | the skeleton of a new film |
-| `styles/` | style packs: `voxel` (blocks), `papercut`, `felt`, `anime1`, `watercolor` ([styles/README.md](styles/README.md)) |
+| `styles/` | style packs: `voxel` (blocks), `papercut`, `felt`, `anime1`, `anime2`, `watercolor` ([styles/README.md](styles/README.md)) |
 | `film-agents/`, `film-skills/` | agents and skills (`film-*`) that every film gets |
 | `media/` | the clip and pictures of this page (not copied into films) |
 | `.claude-plugin/`, `skills/` | the Claude plugin: one skill that starts a new film (`/co-director:new-film`) |
