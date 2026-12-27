@@ -2,6 +2,9 @@
 
 Hand-drawn fight anime: strong flat colours, hard shadows, thick ink contour, painted sky, flaming auras and energy beams. Built in 3D, looks drawn.
 
+**Harder than the other styles:** poses, faces and effects need more fine-tuning, so plan more rounds of corrections. For a first film another
+style is easier. Start with few shots and few figures, and check stills of every pose before rendering movement.
+
 | Part | Content |
 |---|---|
 | `animekit/cast.py` | ready to use: `figure` (fighter with joints, knees and ankles, expressions, walk), `stage` (rocky desert, painted sky and light for day, evening, night), `tree`, `aura` |

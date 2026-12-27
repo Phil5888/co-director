@@ -27,8 +27,9 @@ wait. Go on only when nothing is missing.
 2. **Length:** for a first film one scene of at most 30 seconds (recommended), or longer.
 3. **Look:** show before you ask: one demo picture per included style, side by side and labelled
    (`open "${CLAUDE_PLUGIN_ROOT}/styles/overview.jpg"`; if they cannot see their computer's screen from where they chat, send them the
-   picture as a file). Then ask: blocks (`voxel`, recommended for a first film), paper-cut (`papercut`), needle felt (`felt`), cheeky cartoon anime (`anime1`), fight anime (`anime2`), watercolor (`watercolor`) or
-   their own style (`own`).
+   picture as a file). Then ask: blocks (`voxel`, recommended for a first film), paper-cut (`papercut`), needle felt (`felt`), cheeky cartoon anime (`anime1`), fight anime (`anime2`),
+   watercolor (`watercolor`) or their own style (`own`). Say with the question that `anime2` is harder than the others and needs more fine-tuning
+   (more rounds of corrections, so more time and tokens). If they pick it for a first film, say so once more, then respect their choice.
    For their own style, encourage them to add example pictures (screenshots, film stills,
    drawings or links): a picture says more than a description. They are not required.
 4. **Folder:** if the current folder is empty (`.claude` and `.DS_Store` do not count), offer to use it; otherwise propose

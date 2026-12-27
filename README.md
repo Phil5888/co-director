@@ -35,8 +35,9 @@ Your own short animated film with Blender and Claude.
 You say what you want to see. Claude builds the film, shows you pictures and asks before it goes on.
 You do **not need to program, read code or operate Blender**. You are the director, Claude is your co-director.
 
-For the first film: **one scene, at most 30 seconds** (the "short path"). Five styles come with it: blocks (voxel, the
-easiest start), paper-cut, needle felt, two anime looks and watercolor. For a look of your own, or one like a film you know, Claude offers reference pictures
+For the first film: **one scene, at most 30 seconds** (the "short path"). Six styles come with it: blocks (voxel, the
+easiest start), paper-cut, needle felt, two anime looks and watercolor.
+The second anime look (`anime2`, fights with auras and energy beams) is harder than the others: expect more fine-tuning. For a look of your own, or one like a film you know, Claude offers reference pictures
 to choose from and puts them beside its own pictures until you are happy ([docs/NEW_STYLE.md](docs/NEW_STYLE.md), used for one
 whole film so far, "The Red Thread"). The film itself can be in any language you choose.
 

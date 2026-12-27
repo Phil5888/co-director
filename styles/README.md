@@ -11,7 +11,7 @@ copies everything except `README.md`, `demo.jpg` and `s00.py` to the film's `scr
 | [`papercut`](papercut/README.md) | flat sheets of coloured paper | storybook pictures, silhouettes, night moods | side view only; the fastest to render |
 | [`felt`](felt/README.md) | needle-felted wool | cosy small worlds, soft characters | fibres cost render time |
 | [`anime1`](anime1/README.md) | flat cartoon colours, one hard shadow, dark outlines, big shiny eyes | cheeky characters with strong expressions, music, action | lamps have no effect, light is one direction and one tint; made for EEVEE |
-| [`anime2`](anime2/README.md) | hand-drawn fight anime: strong colours, hard shadows, ink contour, painted sky | duels, action, auras and energy beams | muscular adult figures only; made for EEVEE, about 20 s to build each figure |
+| [`anime2`](anime2/README.md) | hand-drawn fight anime: strong colours, hard shadows, ink contour, painted sky | duels, action, auras and energy beams | **harder than the others, needs more fine-tuning** (poses, faces, effects); not the best first film; muscular adult figures only; made for EEVEE, about 20 s to build each figure |
 | [`watercolor`](watercolor/README.md) | soft washes, thin brown ink line, paper with an uneven border | quiet picture-book stories, children, landscapes, warm evenings | EEVEE only; always render with `--res 100` |
 
 `papercut`, `felt`, `anime1`, `anime2` and `watercolor` have each been used for one short film only. The anime styles are numbered because more can follow
