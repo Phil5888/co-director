@@ -10,7 +10,7 @@ If the film grows beyond that, tell the director; then the full process applies.
 3. The director does not need to program or operate Blender. Light, sky, movement, bursts and text through `scripts/scene_helpers.py`
    (with the voxel style: blocks, also `cylinder`, `blob`, and movable parts (`bio.build_movable`) through `scripts/voxelkit/`; other styles:
    their kit in `scripts/`, see `co-director/styles/<STYLE>/README.md`; a kit with `figure()` and `stage()` gives a ready character with
-   expressions and walk, format in `scripts/figure.py`);
+   expressions, walk and carrying objects, format in `scripts/figure.py`);
    example `scripts/scenes/final/s00.py`. Camera travel and background blur are keys of a shot in `SHOTS` (`cam_to`, `fstop`, `focus`;
    top of `scripts/scenes/final/build.py`). Own `bpy` code only when none of that fits, and then tell the director.
    Never call Blender directly: own scripts run with `./film blender SCRIPT.py`.

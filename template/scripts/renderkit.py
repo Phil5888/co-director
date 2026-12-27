@@ -130,6 +130,7 @@ def setup_render(engine, samples, device="auto", fps=24):
         configure_cycles(samples, device)
     else:
         configure_eevee()
+        scene.eevee.taa_render_samples = samples        # a kit or a scene may set its own value in build()
     look = configure_color()
     print("Colour management:", scene.view_settings.view_transform, "/", look)
 

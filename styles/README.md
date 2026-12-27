@@ -24,7 +24,7 @@ Kit module(s) without anything about one particular film, `s00.py`, `README.md`.
 **The shared format** of all packs:
 | The pack brings | As |
 |---|---|
-| a character ready to use and to copy | `figure(name, pos, …)` returning a `Figure` (`scripts/figure.py`): joints `body`, `head`, `arm_l`, `arm_r`, `leg_l`, `leg_r`; expressions neutral, happy, sad, surprised; `turn`, `walk`, `face`, `pose` |
+| a character ready to use and to copy | `figure(name, pos, …)` returning a `Figure` (`scripts/figure.py`): joints `body`, `head`, `arm_l`, `arm_r`, `leg_l`, `leg_r`; expressions neutral, happy, sad, surprised; `turn`, `walk`, `face`, `pose`, and `carry` / `release` (not yet in `anime2` and `watercolor`) |
 | a set with the light that suits the style | `stage("day"\|"evening"\|"night")`, plus simple props such as `tree(pos)` |
 | colours | `"#rrggbb"` as on screen, everywhere (`scene_helpers.linear` converts) |
 | the shared test scene | `s00.py` like the other packs: walk in beside a tree, four expressions; only the kit import differs. `SHOTS` must be a literal list (numbers and texts only, no names, no calculations, no `**`): `./film` reads it without running the file and otherwise stops (`check`, `storyboard`, the contact sheets) |
