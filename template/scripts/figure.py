@@ -13,7 +13,7 @@ import math
 from scripts import scene_helpers as h
 
 FACES = ("neutral", "happy", "sad", "surprised")
-# body language that goes with each expression (added to the head and arm joints)
+# body language that goes with each expression (added to the head and arm joints); an expression of your own needs no entry here
 MOOD = {"neutral": {}, "happy": {"head": -6, "arm_l": 14, "arm_r": 14}, "sad": {"head": 11},
         "surprised": {"head": -10, "arm_l": 30, "arm_r": 30}}
 LIMBS = ("arm_l", "arm_r", "leg_l", "leg_r")
@@ -52,7 +52,7 @@ class Figure:
         if mood and frame > 1:
             for joint in ("head", "arm_l", "arm_r"):
                 self._set(joint, 0, frame - 4)
-                self._set(joint, MOOD[name].get(joint, 0), frame + 2)
+                self._set(joint, MOOD.get(name, {}).get(joint, 0), frame + 2)
 
     def turn(self, degrees, frame, frames=6):
         """Faces the camera (0), the right (90) or the left (-90) from this frame on."""
