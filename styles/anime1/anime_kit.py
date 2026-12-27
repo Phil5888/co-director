@@ -11,10 +11,11 @@ Building blocks:
 Characters look towards -y, x is right in the picture, z is up. Colours are written "#rrggbb" as they look on screen.
 """
 import math
+import os
 import random
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 from scripts import scene_helpers as h
@@ -22,6 +23,10 @@ from scripts.figure import Figure
 
 INK = "#120B1C"
 LINE = 0.011          # outline thickness in metres
+FACE_STEP = -0.25     # toon(step=...) for heads: keeps the shadow edge at the rim of the face instead of across an eye
+FONTS = ("/System/Library/Fonts/MarkerFelt.ttc",                        # macOS, then macOS/Windows, then Linux
+         "/System/Library/Fonts/Supplemental/Comic Sans MS Bold.ttf", "C:/Windows/Fonts/comicbd.ttf",
+         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
 
 
 def rgb(color):
@@ -45,10 +50,12 @@ def edge_of(color):
 
 # ---------------------------------------------------------------------------- Look
 def setup_look():
-    """Colours exactly as chosen (no film curve). Call first in build()."""
+    """Colours exactly as chosen (no film curve), and no render time for what the look does not use. Call first in build()."""
     vs = bpy.context.scene.view_settings
     vs.view_transform = "Standard"
     vs.look = "None"
+    e = bpy.context.scene.eevee
+    e.taa_render_samples, e.use_shadows, e.use_raytracing = 16, False, False      # flat colours without lamps: only smooth edges count
     stage_light()
 
 
@@ -362,16 +369,18 @@ def empty(name, at=(0, 0, 0), parent=None):
     return o
 
 
-def lettering(text, size, mat, parent, at, rot=(math.pi / 2, 0, 0), font="/System/Library/Fonts/MarkerFelt.ttc", shear=0.15):
-    """Flat text, readable from the front (-y)."""
+def lettering(text, size, mat, parent, at, rot=(math.pi / 2, 0, 0), font=None, shear=0.15):
+    """Flat text, readable from the front (-y). font: path of a font file (None: the first of FONTS on this computer; for the same
+    letters on every computer put a font file into the film folder and pass its path)."""
     cu = bpy.data.curves.new("Text_" + text, "FONT")
     cu.body, cu.size, cu.shear = text, size, shear
     cu.align_x = cu.align_y = "CENTER"
     cu.extrude = 0.002                    # no cu.offset: it produces a stray spike with this font
-    try:
-        cu.font = bpy.data.fonts.load(font, check_existing=True)
-    except RuntimeError:
-        print("NOTE: font not found, using Blender's own:", font)
+    path = next((p for p in ((font,) if font else FONTS) if os.path.exists(bpy.path.abspath(p))), None)
+    if path:
+        cu.font = bpy.data.fonts.load(path, check_existing=True)
+    else:
+        print("NOTE: font not found, using Blender's own:", font or "none of FONTS")
     cu.materials.append(mat)
     ob = bpy.data.objects.new("Text_" + text, cu)
     bpy.context.scene.collection.objects.link(ob)
@@ -438,7 +447,8 @@ class Face:
         cx = side * x
 
         def top(px):
-            return z + h * lid + tilt * h * side * (px - cx) / w
+            u = (px - cx) / w
+            return z + h * lid + tilt * h * side * u - arch * h * u * u       # same curve as the lash line below
 
         shape = []
         for j in range(48):
@@ -567,7 +577,7 @@ class Face:
 class Limb:
     """Two straight parts and an end piece (hand or foot). All coordinates in the space of the character's root."""
 
-    def __init__(self, name, root, body, shoulder, l1, l2, r, mat, end, bend, spikes=0, cuff=None):
+    def __init__(self, name, root, body, shoulder, l1, l2, r, mat, end, bend, spikes=0, cuff=None, studs=True):
         self.body, self.shoulder, self.l1, self.l2, self.bend, self.name = body, Vector(shoulder), l1, l2, Vector(bend), name
         self.parts = []
         for ln, tag, r0, r1 in ((l1, "up", r * 1.15, r), (l2, "low", r, r * 0.85)):
@@ -579,7 +589,7 @@ class Limb:
                     m.tube([(0, 0, z), (s * r * 1.5, 0, z + r * 0.5), (s * r * 2.3, 0, z + r * 1.3)], [r * 0.4, r * 0.25, 0.001], mat, seg=6)
             if cuff and tag == "low":                                   # studded wristband
                 m.cyl((0, 0, ln * 0.74), (0, 0, ln * 0.92), r * 1.75, cuff, seg=18)
-                for k in range(8):
+                for k in range(8 if studs else 0):
                     a = math.tau * k / 8
                     d = Vector((math.cos(a), math.sin(a), 0))
                     c = Vector((0, 0, ln * 0.83))
@@ -640,6 +650,79 @@ def boot(name, mat, sole, size=1.0):
     m.ball((0, -0.065 * k, -0.045 * k), (0.066 * k, 0.11 * k, 0.045 * k), mat)
     m.ball((0, -0.05 * k, -0.075 * k), (0.074 * k, 0.13 * k, 0.018 * k), sole)
     return m.object(name)
+
+
+class Arm:
+    """An arm that reaches and holds, hanging on the joint arm_l or arm_r. Free, it swings with walk(), face() and pose() like the stiff
+    arm; between reach() and release() the hand stays at its target. Call bake(last frame) once all movement of the figure is set.
+        hero = kit.figure("Hero", reach=True)
+        hand = hero.arms["r"]
+        hand.hold(cup)                                 # origin of the object = where the fist closes around it, z = up
+        hand.reach(h.frame_at(1), (0.2, -0.3, 0.3))    # on the way from the key before, there at second 1
+        hand.reach(h.frame_at(2), (0.3, -0.1, 0.7), tilt=(0, 30, 0))
+        hand.release(h.frame_at(3))
+        hand.bake(h.frame_at(5))
+    Targets in the space of the joint "body": x right in the picture, -y to the front, z up, 0 = hip, 0.45 = shoulder, 0.8 = eyes."""
+
+    def __init__(self, name, joint, side, mat, cuff, wrist, l1=0.192, l2=0.183):
+        self.joint, self.thing, self.keys, self.wrist = joint, None, [], Vector(wrist)
+        self.size = 1.25
+        fist = hand(name + "_Hand", mat, "fist", self.size, side)
+        self.limb = Limb(name, joint, empty(name + "_still", parent=joint), (0, 0, 0), l1, l2, 0.031, mat, fist, (side * 0.8, 0.25, -0.6), cuff=cuff, studs=False)
+        self.grip = Matrix(((0, -side, 0), (0, 0, -1), (side, 0, 0)))      # fingers to the front, palm inwards, thumb side up
+        self._place(self.wrist, 0.0, Matrix.Identity(3))
+
+    def hold(self, thing):
+        thing.parent, self.thing = self.joint, thing
+        self._place(self.wrist, 0.0, Matrix.Identity(3))
+
+    def reach(self, frame, target, tilt=(0, 0, 0)):
+        """Hand at `target` from this frame on; tilt = the held object leans, degrees around x, y, z."""
+        self.keys.append((frame, Vector(target), Vector(tilt)))
+
+    def release(self, frame):
+        """Arm hangs again from this frame on (a held object stays in the fist)."""
+        self.keys.append((frame, None, Vector((0, 0, 0))))
+
+    def _place(self, at, grip, turn):
+        """at = hand in joint space, grip = 0 (hand follows the arm) to 1 (hand upright around the object), turn = direction of the object."""
+        at = self.limb.solve(at)
+        fist = self.limb.end
+        if self.thing:
+            rot = fist.rotation_euler.to_quaternion().slerp((turn @ self.grip).to_quaternion(), grip).to_matrix()
+            fist.rotation_euler = rot.to_euler()
+            self.thing.location = at + rot @ Vector((0, -0.031, 0.074)) * self.size
+            self.thing.rotation_euler = (rot @ self.grip.transposed()).to_euler()
+
+    def bake(self, last):
+        keys = sorted(self.keys, key=lambda k: k[0])
+        if not keys:
+            return
+        swing = {fc.array_index: fc for fc in h.iter_fcurves(self.joint) if fc.data_path == "rotation_euler"}
+        obs, before = self.limb.objects() + ([self.thing] if self.thing else []), None
+        for f in range(1, last + 1):
+            angle = Euler([swing[i].evaluate(f) if i in swing else self.joint.rotation_euler[i] for i in range(3)]).to_matrix().transposed()
+
+            def spot(key):                                       # hand of one key in joint space at this frame
+                return (self.wrist, 0.0) if key[1] is None else (angle @ (key[1] - self.joint.location), 1.0)
+            n = next((i for i, k in enumerate(keys) if k[0] > f), len(keys))
+            a, b = keys[max(n - 1, 0)], keys[min(n, len(keys) - 1)]
+            u = 0.0 if a is b else min(max((f - a[0]) / max(b[0] - a[0], 1), 0), 1)
+            u = u * u * (3 - 2 * u)
+            (p, g), (q, k) = spot(a), spot(b)
+            tilt = a[2].lerp(b[2], u)
+            now = (p.lerp(q, u), g + (k - g) * u, angle @ Euler([math.radians(v) for v in tilt]).to_matrix())
+            if before and (now[0] - before[0]).length < 1e-6 and now[1:] == before[1:]:
+                continue
+            before = now
+            self._place(*now)
+            for ob in obs:
+                ob.keyframe_insert("location", frame=f)
+                ob.keyframe_insert("rotation_euler", frame=f)
+        for ob in obs:                                           # holds stay still instead of drifting to the next key
+            for fc in h.iter_fcurves(ob):
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "CONSTANT"
 
 
 # ---------------------------------------------------------------------------- Character
@@ -709,14 +792,16 @@ def ground_shadow(name, pos, rx, ry, follow=None):
 
 
 def figure(name, pos=(0, 0, 0), color="#FF9A3D", limbs="#4A3A72", accent="#F01E7E", iris="#7B2FD0", iris_light="#E58BFF",
-           brow="#471024", line=INK, gloss="#8C7BC4", fur=True, feelers=True, size=1.0):
+           brow="#471024", line=INK, gloss="#8C7BC4", fur=True, feelers=True, size=1.0, reach=False):
     """A cheeky anime creature about 1 m tall that faces the camera: big head, thin arms, big fists, heavy boots.
-    `fur`: large tufts or smooth and shiny; `line`: colour of closed eyes and mouth (light on a dark head); `gloss`: highlight of the smooth skin. Returns a Figure
+    `fur`: large tufts or smooth and shiny; `line`: colour of closed eyes and mouth (light on a dark head); `gloss`: highlight of the smooth skin;
+    `reach`: arms with elbows that can reach and hold (hero.arms["l"], hero.arms["r"], see Arm). Returns a Figure
     (scripts/figure.py). A film's own character starts as a copy: change forms and colours, keep joints and expressions."""
     k = 0.62 * size                                           # built 1.6 units tall, so that the outline keeps its share of the head
     root = empty(name, pos)
     root.scale = (k, k, k)
     skin = toon(name + "_Skin", color, shadow_of(color), rim=edge_of(color), gloss=None if fur else gloss, fur=fur)
+    face = toon(name + "_Face", color, shadow_of(color), rim=edge_of(color), gloss=None if fur else gloss, fur=fur, step=FACE_STEP)
     limb = toon(name + "_Limb", limbs, shadow_of(limbs), rim=edge_of(limbs))
     boots, bright = toon("Black", "#2C2140", "#170F24", rim="#B0489E"), toon(name + "_Accent", accent, shadow_of(accent), gloss="#FFB3D6")
     hip = 0.42
@@ -730,13 +815,13 @@ def figure(name, pos=(0, 0, 0), color="#FF9A3D", limbs="#4A3A72", accent="#F01E7
     m.object(name + "_Body", joints["body"])
 
     m = Mesh()
-    m.lathe([(-0.01, 0.0), (0.0, 0.13), (0.1, 0.27), (0.24, 0.31), (0.38, 0.27), (0.48, 0.15), (0.51, 0.0)], skin, depth=0.88)
+    m.lathe([(-0.01, 0.0), (0.0, 0.13), (0.1, 0.27), (0.24, 0.31), (0.38, 0.27), (0.48, 0.15), (0.51, 0.0)], face, depth=0.88)
     bvh = m.bvh()
     if fur:
-        m.tufts(150, 0.11, 0.032, skin, seed=5, skip=lambda p, n: p.y < -0.05 and abs(p.x) < 0.235 and 0.02 < p.z < 0.44,
+        m.tufts(150, 0.11, 0.032, face, seed=5, skip=lambda p, n: p.y < -0.05 and abs(p.x) < 0.235 and 0.02 < p.z < 0.44,
                 drop=lambda p, n: p.y < -0.04 and abs(p.x) < 0.27 and 0.3 < p.z < 0.455)
         for i, x in enumerate((-0.08, 0.0, 0.08)):            # fringe that stands up
-            m.tube([(x, -0.06, 0.47), (x * 1.5 + 0.02, -0.09, 0.55), (x * 2.1 + 0.05, -0.09, 0.61 + 0.04 * (i % 2))], [0.045, 0.032, 0.001], skin,
+            m.tube([(x, -0.06, 0.47), (x * 1.5 + 0.02, -0.09, 0.55), (x * 2.1 + 0.05, -0.09, 0.61 + 0.04 * (i % 2))], [0.045, 0.032, 0.001], face,
                    seg=7, normals=Vector((0, -0.6, 0.7)))
     m.object(name + "_Head", joints["head"])
     if feelers:
@@ -747,18 +832,22 @@ def figure(name, pos=(0, 0, 0), color="#FF9A3D", limbs="#4A3A72", accent="#F01E7
             m.ball(path[-1], 0.045, bright, seg=14)
         m.object(name + "_Feelers", joints["head"])
 
+    arms = {}
     for s, side in ((-1, "l"), (1, "r")):                     # l and r as seen by the camera
         arm = joints["arm_" + side] = empty(f"{name}_arm_{side}", (s * 0.17, -0.02, 0.45), joints["body"])
         elbow, wrist = Vector((s * 0.13, 0.015, -0.14)), Vector((s * 0.19, -0.05, -0.3))
-        m = Mesh()
-        m.tube(smooth_curve([(0, 0, 0), elbow, wrist], 4), 0.031, limb, seg=10)
-        d = (wrist - elbow).normalized()
-        m.cyl(wrist - d * 0.055, wrist - d * 0.005, 0.052, bright, seg=18)
-        m.object(f"{name}_Arm_{side}", arm)
-        fist = hand(f"{name}_Hand_{side}", limb, "fist", 1.25, s)
-        back = (Vector((0, 1, 0)) - d * d.y).normalized()
-        fist.parent, fist.location = arm, wrist
-        fist.rotation_euler = Matrix((back.cross(d), back, d)).transposed().to_euler()
+        if reach:
+            arms[side] = Arm(f"{name}_Arm_{side}", arm, s, limb, bright, wrist)
+        else:
+            m = Mesh()
+            m.tube(smooth_curve([(0, 0, 0), elbow, wrist], 4), 0.031, limb, seg=10)
+            d = (wrist - elbow).normalized()
+            m.cyl(wrist - d * 0.055, wrist - d * 0.005, 0.052, bright, seg=18)
+            m.object(f"{name}_Arm_{side}", arm)
+            fist = hand(f"{name}_Hand_{side}", limb, "fist", 1.25, s)
+            back = (Vector((0, 1, 0)) - d * d.y).normalized()
+            fist.parent, fist.location = arm, wrist
+            fist.rotation_euler = Matrix((back.cross(d), back, d)).transposed().to_euler()
 
         leg = joints["leg_" + side] = empty(f"{name}_leg_{side}", (s * 0.12, 0, hip), root)
         ankle = Vector((s * 0.015, 0, 0.127 - hip))
@@ -770,7 +859,9 @@ def figure(name, pos=(0, 0, 0), color="#FF9A3D", limbs="#4A3A72", accent="#F01E7
 
     ground_shadow(name, pos, 0.3 * size, 0.15 * size, root)
     faces = _faces(joints["head"], bvh, name, iris, iris_light, brow, line, 0.008 if fur else 0.004)
-    return Figure(root, joints, faces, leg=hip * k)
+    out = Figure(root, joints, faces, leg=hip * k)
+    out.arms = arms
+    return out
 
 
 # ---------------------------------------------------------------------------- Set
