@@ -7,7 +7,10 @@ A kit's `figure(...)` returns a Figure. A scene then only says what happens, the
     hero.face("happy", h.frame_at(2.5))                    # neutral, happy, sad, surprised
     hero.carry(can, 1, arms=("arm_l",))                    # holds an object; hero.release(h.frame_at(3)) lets go
 Joints: body, head, arm_l, arm_r, leg_l, leg_r (l/r as seen by the camera). Own movement: hero.pose(frame, head=10, arm_r=60).
-Angles in degrees: arms and legs positive = forwards, head and body positive = bowed.
+Angles in degrees: arms and legs positive = forwards, head and body positive = bowed. With _turn or _tilt behind the name a joint moves the
+other two ways: pose(frame, head_turn=30, head_tilt=-8, arm_r_tilt=70); turn positive = to the right in the picture (as seen by the camera, figure
+facing it), tilt positive = leaning to the right, for arms and legs = out to the side. These two take 8 frames up to the given one, hold until the
+next one and go back with 0.
 """
 import math
 
@@ -29,16 +32,26 @@ class Figure:
         leg: hip to sole in metres; side_view: a flat figure seen from the side (turns by mirroring, joints turn around y)."""
         self.root, self.joints, self.faces, self.leg, self.side_view = root, joints, faces, leg, side_view
         self._axis = 1 if side_view else 0
+        self._sideways = {}                                    # joint, axis → frame of the last turn or tilt
         self._carried, self._holds = {}, []                    # arm → [from frame, up to frame or None, angle]; what is carried
         self._rest = {n: (tuple(o.rotation_euler), tuple(o.location)) for n, o in joints.items()}
         self.face("neutral", 1, mood=False)
 
     def _set(self, name, angle, frame):
+        """Sets and keys one axis only, so that face() or walk() do not undo a turned head."""
+        name, way = (name[:-5], name[-4:]) if name.endswith(("_turn", "_tilt")) else (name, "")
         joint = self.joints[name]
-        rot = list(self._rest[name][0])
-        rot[self._axis] += math.radians(-angle if name in LIMBS else angle)
-        joint.rotation_euler = rot
-        joint.keyframe_insert("rotation_euler", frame=frame)
+        if way and self.side_view:                          # a flat figure
+            raise NotImplementedError(f"{name}_{way} does not work with this style kit: its joints only bend forwards and back")
+        axis = {"": self._axis, "tilt": 1, "turn": 2}[way]
+        if way:                                             # moves there within the last frames before `frame`, and holds up to then
+            begin, before = max(1, frame - 8), self._sideways.get((name, axis), 0)
+            if before < begin < frame:
+                joint.keyframe_insert("rotation_euler", index=axis, frame=begin)
+            self._sideways[name, axis] = frame
+        back = name in LIMBS if not way else way == "tilt" and name in ("arm_r", "leg_r")
+        joint.rotation_euler[axis] = self._rest[name][0][axis] + math.radians(-angle if back else angle)
+        joint.keyframe_insert("rotation_euler", index=axis, frame=frame)
 
     def _free(self, name, angle, frame):
         """As _set, but an arm that carries something stays where carry() put it (walking and moods do not move it)."""
@@ -47,12 +60,8 @@ class Figure:
                 angle = carried
         self._set(name, angle, frame)
 
-    def carry(self, thing, frame, arms=("arm_r",), angle=55.0, offset=(0, 0, 0)):
-        """Carries `thing` (an object without a parent) from `frame` on: in the hand of one arm, or between the hands with
-        arms=("arm_l", "arm_r"). The arms stay at `angle` through walk() and face() until release(); pose() still moves them.
-        Call it before the walk() and face() calls that happen while the thing is carried. The thing stays upright, turns with the figure and
-        keeps its own rotation on top, so it can still be tipped; `offset` (metres; x right, -y forwards, z up, as for a
-        figure facing the camera) moves it from the hand to where its origin belongs. Its location keys count again after release()."""
+    def _grip(self, arms, angle, offset):
+        """The empty that a carried thing follows: at the end of the raised arm, or between two."""
         arm = self.joints[arms[0]]
         if not isinstance(arm, bpy.types.Object):           # kits that move bones instead of objects (anime2, watercolor)
             raise NotImplementedError("carry() does not work with this style kit yet: its arms are bones, not objects")
@@ -64,8 +73,17 @@ class Figure:
         point = turn @ Vector(offset) + Vector((0, 0, -0.9 * _length(arm, self.leg)))
         point.x += sum(self._rest[a][1][0] - self._rest[arms[0]][1][0] for a in arms) / len(arms)
         grip.location = point
+        return grip
+
+    def carry(self, thing, frame, arms=("arm_r",), angle=55.0, offset=(0, 0, 0)):
+        """Carries `thing` (an object without a parent) from `frame` on: in the hand of one arm, or between the hands with
+        arms=("arm_l", "arm_r"). The arms stay at `angle` through walk() and face() until release(); pose() still moves them.
+        Call it before the walk() and face() calls that happen while the thing is carried. The thing stays upright, turns with the figure and
+        keeps its own rotation on top, so it can still be tipped; `offset` (metres; x right, -y forwards, z up, as for a
+        figure facing the camera) moves it from the hand to where its origin belongs. Its location keys count again after release()."""
+        grip = self._grip(arms, angle, offset)
         for name in arms:
-            self.joints[name].keyframe_insert("rotation_euler", frame=max(1, frame - 6))
+            self.joints[name].keyframe_insert("rotation_euler", index=self._axis, frame=max(1, frame - 6))
             self._set(name, angle, frame)
             self._carried.setdefault(name, []).append([frame, None, angle])
         follow = thing.constraints.new("COPY_LOCATION")
@@ -94,7 +112,7 @@ class Figure:
                     self._set(name, 0, frame + 6)
 
     def pose(self, frame, **angles):
-        """Sets joints at a frame, e.g. pose(48, head=10, arm_r=60)."""
+        """Sets joints at a frame, e.g. pose(48, head=10, head_turn=30, arm_r=60)."""
         for name, angle in angles.items():
             self._set(name, angle, frame)
 

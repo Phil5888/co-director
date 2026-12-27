@@ -159,7 +159,7 @@ class Joint:
     """One joint of the shared format, driving bones of the rig. Rotation and location count in the figure's own axes, from the standing pose."""
     def __init__(self, rig, side="", kind=""):
         self.rig, self.side, self.kind = rig, side, kind
-        self.rotation_euler, self.location = (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)
+        self.rotation_euler, self.location = [0.0, 0.0, 0.0], (0.0, 0.0, 0.0)
         if kind == "leg":
             hip, knee, ankle = (Vector(rig.rig.data.bones[b + side].head_local) for b in ("leg", "shin", "foot"))
             self.thigh, self.shin = (knee - hip).length, (ankle - knee).length
@@ -178,7 +178,7 @@ class Joint:
                     f"foot{self.side}": (max(-35, min(35, -(x - hip + knee))), 0, 0)}
         return {self.kind: (x, y, z)}
 
-    def keyframe_insert(self, _path, frame):
+    def keyframe_insert(self, _path, frame, index=-1):        # a bone is always keyed whole
         self.rig.pose(self.angles(), frame)
 
 
