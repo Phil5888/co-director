@@ -44,7 +44,7 @@ whole film so far, "The Red Thread"). The film itself can be in any language you
 > developed on one film, in German, and translated afterwards. Films have only been made with it on macOS. Neither the English version nor
 > the plugin has been walked through by a newcomer yet.
 >
-> **Sound is in beta:** generating and finding sounds is still being tried out. A short film does not get sound yet, it comes out silent.
+> **Sound is in beta:** generating and finding sounds is still being tried out. A short film does not get sound yet, it comes out silent; what you get is a **cue sheet** (`./film cue-sheet`): a checklist of every sound the shot list calls for, with time and what is on screen.
 
 ## What you see on the way
 Pictures from one 30-second test film in needle felt. You look, say what you want, and Claude goes on.

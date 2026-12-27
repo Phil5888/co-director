@@ -38,8 +38,9 @@ The rules behind it: `STEP_SIZES.md` and `NEW_PROJECT.md`. When something change
 
 ## p3 · Shot list and sound idea
 **You:** decide shots, durations and the sound idea.
-**Claude:** fills in the list, calculates durations and focal lengths, has rules and clarity checked.
-**You get:** the findings with a proposal for each.
+**Claude:** fills in the list, calculates durations and focal lengths, has rules and clarity checked, and writes the **cue sheet**
+(`./film cue-sheet`: every sound with film time, what is on screen and a box to tick, `docs/sound/CUE_SHEET.md`).
+**You get:** the findings with a proposal for each, and the cue sheet as a checklist for the sound.
 **Options:** "cut to N minutes", drop or add single shots.
 
 ## storyboard · Storyboard before building
