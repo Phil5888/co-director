@@ -5,10 +5,14 @@ A kit's `figure(...)` returns a Figure. A scene then only says what happens, the
     hero.turn(90, h.frame_at(0))                          # 0 = towards the camera, 90 = to the right, -90 = to the left
     hero.walk(h.frame_at(0), h.frame_at(2), to=(0, 0, 0))
     hero.face("happy", h.frame_at(2.5))                    # neutral, happy, sad, surprised
+    hero.carry(can, 1, arms=("arm_l",))                    # holds an object; hero.release(h.frame_at(3)) lets go
 Joints: body, head, arm_l, arm_r, leg_l, leg_r (l/r as seen by the camera). Own movement: hero.pose(frame, head=10, arm_r=60).
 Angles in degrees: arms and legs positive = forwards, head and body positive = bowed.
 """
 import math
+
+import bpy
+from mathutils import Matrix, Vector
 
 from scripts import scene_helpers as h
 
@@ -25,6 +29,7 @@ class Figure:
         leg: hip to sole in metres; side_view: a flat figure seen from the side (turns by mirroring, joints turn around y)."""
         self.root, self.joints, self.faces, self.leg, self.side_view = root, joints, faces, leg, side_view
         self._axis = 1 if side_view else 0
+        self._carried, self._holds = {}, []                    # arm → [from frame, up to frame or None, angle]; what is carried
         self._rest = {n: (tuple(o.rotation_euler), tuple(o.location)) for n, o in joints.items()}
         self.face("neutral", 1, mood=False)
 
@@ -34,6 +39,59 @@ class Figure:
         rot[self._axis] += math.radians(-angle if name in LIMBS else angle)
         joint.rotation_euler = rot
         joint.keyframe_insert("rotation_euler", frame=frame)
+
+    def _free(self, name, angle, frame):
+        """As _set, but an arm that carries something stays where carry() put it (walking and moods do not move it)."""
+        for start, end, carried in self._carried.get(name, ()):
+            if start <= frame and (end is None or frame <= end):
+                angle = carried
+        self._set(name, angle, frame)
+
+    def carry(self, thing, frame, arms=("arm_r",), angle=55.0, offset=(0, 0, 0)):
+        """Carries `thing` (an object without a parent) from `frame` on: in the hand of one arm, or between the hands with
+        arms=("arm_l", "arm_r"). The arms stay at `angle` through walk() and face() until release(); pose() still moves them.
+        Call it before the walk() and face() calls that happen while the thing is carried. The thing stays upright, turns with the figure and
+        keeps its own rotation on top, so it can still be tipped; `offset` (metres; x right, -y forwards, z up, as for a
+        figure facing the camera) moves it from the hand to where its origin belongs. Its location keys count again after release()."""
+        arm = self.joints[arms[0]]
+        if not isinstance(arm, bpy.types.Object):           # kits that move bones instead of objects (anime2, watercolor)
+            raise NotImplementedError("carry() does not work with this style kit yet: its arms are bones, not objects")
+        grip = bpy.data.objects.new(f"{self.root.name}_grip", None)
+        for collection in arm.users_collection:
+            collection.objects.link(grip)
+        grip.parent = arm
+        turn = Matrix.Rotation(math.radians(angle), 3, "XY"[self._axis])            # undoes the raised arm for the offset
+        point = turn @ Vector(offset) + Vector((0, 0, -0.9 * _length(arm, self.leg)))
+        point.x += sum(self._rest[a][1][0] - self._rest[arms[0]][1][0] for a in arms) / len(arms)
+        grip.location = point
+        for name in arms:
+            self.joints[name].keyframe_insert("rotation_euler", frame=max(1, frame - 6))
+            self._set(name, angle, frame)
+            self._carried.setdefault(name, []).append([frame, None, angle])
+        follow = thing.constraints.new("COPY_LOCATION")
+        follow.target = grip
+        added = [follow]
+        if not self.side_view:                              # a flat figure turns by mirroring: nothing to copy
+            spin = thing.constraints.new("COPY_ROTATION")
+            spin.target, spin.use_x, spin.use_y, spin.mix_mode = self.root, False, False, "ADD"
+            added.append(spin)
+        for constraint in added:
+            _switch(thing, constraint, frame, True)
+        self._holds.append((thing, tuple(arms), added))
+
+    def release(self, frame, thing=None):
+        """Lets go at `frame` (of one thing, or of everything): the arms come down, and the thing is at its own location again,
+        so set or key that (e.g. on the ground)."""
+        for held in [x for x in self._holds if thing is None or x[0] == thing]:
+            self._holds.remove(held)
+            for constraint in held[2]:
+                _switch(held[0], constraint, frame, False)
+            for name in held[1]:
+                if not any(name in other[1] for other in self._holds):
+                    span = self._carried[name][-1]
+                    span[1] = frame
+                    self._set(name, span[2], frame)
+                    self._set(name, 0, frame + 6)
 
     def pose(self, frame, **angles):
         """Sets joints at a frame, e.g. pose(48, head=10, arm_r=60)."""
@@ -51,12 +109,13 @@ class Figure:
             ob.keyframe_insert("hide_viewport", frame=frame)
         if mood and frame > 1:
             for joint in ("head", "arm_l", "arm_r"):
-                self._set(joint, 0, frame - 4)
-                self._set(joint, MOOD.get(name, {}).get(joint, 0), frame + 2)
+                self._free(joint, 0, frame - 4)
+                self._free(joint, MOOD.get(name, {}).get(joint, 0), frame + 2)
 
     def turn(self, degrees, frame, frames=6):
-        """Faces the camera (0), the right (90) or the left (-90) from this frame on."""
-        start = max(1, frame - frames)
+        """Faces the camera (0), the right (90) or the left (-90) from this frame on. The turn takes `frames` frames; 0 or 1 turns
+        at once (at a cut) and holds the old direction up to then."""
+        start = max(1, frame - max(1, frames))
         if self.side_view:                                  # a flat figure cannot face the camera: 0 keeps the direction
             if degrees:
                 if frame > 1:
@@ -94,7 +153,26 @@ class Figure:
                 self.joints[name].location = (x, y, z + height)
                 self.joints[name].keyframe_insert("location", frame=f)
             for arm, leg_angle in (("arm_l", angle if planted == "leg_l" else -angle), ("arm_r", angle if planted == "leg_r" else -angle)):
-                self._set(arm, -0.8 * leg_angle, f)
+                self._free(arm, -0.8 * leg_angle, f)
             self.root.location = a.lerp(b, p)
             self.root.location.z -= self.leg * (1 - math.cos(math.radians(angle)))     # the body sinks when the legs are apart
             self.root.keyframe_insert("location", frame=f)
+
+
+def _length(joint, fallback):
+    """How far an arm reaches down from its joint: the lowest point of its meshes, in metres."""
+    def low(obj, at):
+        points = [at + v.co.z for v in obj.data.vertices] if obj.type == "MESH" else []
+        for child in obj.children:
+            points.append(low(child, at + child.location.z))
+        return min(points, default=0.0)
+    return -low(joint, 0.0) or fallback
+
+
+def _switch(obj, constraint, frame, on):
+    """Keys a constraint off up to the frame before and on from `frame` (or the other way round)."""
+    if frame > 1:
+        constraint.influence = 0.0 if on else 1.0
+        obj.keyframe_insert(f'constraints["{constraint.name}"].influence', frame=frame - 1)
+    constraint.influence = 1.0 if on else 0.0
+    obj.keyframe_insert(f'constraints["{constraint.name}"].influence', frame=frame)

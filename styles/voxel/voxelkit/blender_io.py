@@ -188,7 +188,7 @@ def _clear_nodes(mat):
     return nt
 
 
-def emission_voxel_material(name="VoxelGlow", strength=8.0):
+def emission_voxel_material(name="VoxelGlow", strength=1.6):
     """Glows in the voxel colour (moon, fireflies)."""
     mat = bpy.data.materials.get(name)
     if mat:
