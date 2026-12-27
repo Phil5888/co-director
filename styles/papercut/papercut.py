@@ -261,7 +261,7 @@ def figure(name, pos=(0, 0, 0), fur="#c4925c", light="#ecd9b0", blush="#d9745c",
     body = part("Body", [(-.13, .52), (-.04, .63), (.09, .60), (.145, .46), (.135, .30), (.02, .21), (-.11, .235), (-.165, .38)],
                 "fur", 0, (0, .28), root)
     part("Belly", [(.03, .55), (.115, .49), (.128, .34), (.05, .255), (-.01, .34), (-.005, .47)], "light", 1, (.05, .40), body)
-    arm_far, arm_near = arm("ArmFar", "far", -1), arm("ArmNear", "near", 3)
+    arm_far, arm_near = arm("ArmFar", "far", -1), arm("ArmNear", "near", 9)    # 9: a raised arm stays in front of head and face
 
     head = part("Head", [(-.175, .80), (-.14, .93), (-.02, .995), (.12, .96), (.19, .865), (.25, .815), (.275, .755), (.235, .69),
                          (.14, .635), (.01, .61), (-.12, .655)], "fur", 4, (0, .60), body)
@@ -304,6 +304,7 @@ def figure(name, pos=(0, 0, 0), fur="#c4925c", light="#ecd9b0", blush="#d9745c",
 
 
 # ---------------------------------------------------------------------------- Set
+EYE = (-3.7, 1.05)        # depth and height of the test scene's camera
 MOODS = {   # sky, far hill, ground, sun or moon, its shine, sky light, its strength, lamp strength
     "day": ("#bfe3ee", "#a3c795", "#7fae5e", "#ffe9a8", "#fff6d8", "#fff8ee", 0.55, 1.9),
     "evening": ("#f0b48a", "#a0768a", "#665a72", "#ffd9a0", "#ffc890", "#ffd8ba", 0.55, 1.6),
@@ -311,15 +312,27 @@ MOODS = {   # sky, far hill, ground, sun or moon, its shine, sky light, its stre
 }
 
 
+def _far(ob, was, now):
+    """Moves a backdrop from depth `was` to `now` and enlarges it, so that the camera of the test scene sees the same picture."""
+    k = (now - EYE[0]) / (was - EYE[0])
+    x, _, z = ob.location
+    ob.location = (x * k, now, EYE[1] + (z - EYE[1]) * k)
+    ob.scale = (k, 1, k)
+    return ob
+
+
 def stage(mood="day"):
     """Layers of paper: sky with sun or moon, a far hill, the ground (top edge at height 0) with grass; soft light from the
     front left, so that every layer drops a small shadow on the one behind."""
     sky, far, ground, disc_color, shine, light, sky_strength, sun_strength = MOODS[mood]
-    sheet("Sky", [(-11, -3, 0), (11, -3, 0), (11, 7, 0), (-11, 7, 0)], paper("Sky", sky, grain=.05)).location.y = 2.4
-    glow("Shine", (-.75, 2.3, 1.2), 0.7, shine)
-    sheet("Sun", disc(-.75, 1.2, .17, n=12), paper("Sun", disc_color, grain=.03)).location.y = 2.2
-    sheet("FarHill", [(-9, -3, 0), (-9, .36), (-2.7, .72), (-.4, .24), (2.0, .66), (9, .40), (9, -3, 0)],
-          paper("Far", far)).location.y = 1.5                              # far back: shadows of the figures stay faint
+    # The backdrops stand far back: with this sun a shadow lands 0.75 m lower per metre of depth, so the shadows of figures
+    # and trees fall behind the ground instead of showing on hill and sky as grey second shapes.
+    _far(sheet("Sky", [(-11, -3, 0), (11, -3, 0), (11, 7, 0), (-11, 7, 0)], paper("Sky", sky, grain=.05)), 2.4, 5.2)
+    _far(glow("Shine", (-.75, 2.3, 1.2), 0.7, shine), 2.3, 5.1)
+    sun_disc = _far(sheet("Sun", disc(-.75, 1.2, .17, n=12), paper("Sun", disc_color, grain=.03)), 2.2, 5.0)
+    sun_disc.visible_shadow = False                                   # otherwise a grey second sun appears on the sky
+    _far(sheet("FarHill", [(-9, -3, 0), (-9, .36), (-2.7, .72), (-.4, .24), (2.0, .66), (9, .40), (9, -3, 0)],
+               paper("Far", far)), 1.5, 4.0)
     near = paper("Ground", ground)
     sheet("Ground", [(-7, -2, 0), (-7, .0), (-2.5, .02), (0, -.005), (2.5, .02), (7, .0), (7, -2, 0)], near).location.y = .07
     blade = paper("Grass", tuple(c * .8 for c in h.linear(ground)))
