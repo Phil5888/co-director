@@ -3,7 +3,7 @@
 A style pack is one folder here: the code that builds a film's look, plus a small example scene. `./film new-project … --style <name>`
 copies everything except `README.md`, `demo.jpg` and `s00.py` to the film's `scripts/`, and `s00.py` to `scripts/scenes/final/s00.py`.
 
-![One demo picture per style: blocks, paper-cut, needle felt, anime 1, watercolor](overview.jpg)
+![One demo picture per style: blocks, paper-cut, needle felt, anime 1, watercolor, anime 2](overview.jpg)
 
 | Style | Looks like | Use it for | Good to know |
 |---|---|---|---|
@@ -11,10 +11,11 @@ copies everything except `README.md`, `demo.jpg` and `s00.py` to the film's `scr
 | [`papercut`](papercut/README.md) | flat sheets of coloured paper | storybook pictures, silhouettes, night moods | side view only; the fastest to render |
 | [`felt`](felt/README.md) | needle-felted wool | cosy small worlds, soft characters | fibres cost render time |
 | [`anime1`](anime1/README.md) | flat cartoon colours, one hard shadow, dark outlines, big shiny eyes | cheeky characters with strong expressions, music, action | lamps have no effect, light is one direction and one tint; made for EEVEE |
+| [`anime2`](anime2/README.md) | hand-drawn fight anime: strong colours, hard shadows, ink contour, painted sky | duels, action, auras and energy beams | muscular adult figures only; made for EEVEE, about 20 s to build each figure |
 | [`watercolor`](watercolor/README.md) | soft washes, thin brown ink line, paper with an uneven border | quiet picture-book stories, children, landscapes, warm evenings | EEVEE only; always render with `--res 100` |
 
-`papercut`, `felt`, `anime1` and `watercolor` have each been used for one short film only. `anime1` is numbered because more anime looks can follow
-(`anime2`, …). With `--style own` a film gets no kit and builds its own look, following `docs/NEW_STYLE.md`.
+`papercut`, `felt`, `anime1`, `anime2` and `watercolor` have each been used for one short film only. The anime styles are numbered because more can follow
+(`anime3`, …). With `--style own` a film gets no kit and builds its own look, following `docs/NEW_STYLE.md`.
 
 ## Adding a style
 Develop the look first (`docs/NEW_STYLE.md`), then pack it.
@@ -38,7 +39,7 @@ Add a `demo.jpg` (16:9, the name of the style in a corner) and join all demo pic
 is asked for a style (two per row; per new style one more input, `scale` and place in `layout`):
 ```bash
 cd styles && ffmpeg -y -i voxel/demo.jpg -i papercut/demo.jpg -i felt/demo.jpg -i anime1/demo.jpg \
-  -i watercolor/demo.jpg \
-  -filter_complex "[0]scale=960:540[a];[1]scale=960:540[b];[2]scale=960:540[c];[3]scale=960:540[d];[4]scale=960:540[e];[a][b][c][d][e]xstack=inputs=5:layout=0_0|960_0|0_540|960_540|0_1080:fill=0x2b2b2b" \
+  -i watercolor/demo.jpg -i anime2/demo.jpg \
+  -filter_complex "[0]scale=960:540[a];[1]scale=960:540[b];[2]scale=960:540[c];[3]scale=960:540[d];[4]scale=960:540[e];[5]scale=960:540[f];[a][b][c][d][e][f]xstack=inputs=6:layout=0_0|960_0|0_540|960_540|0_1080|960_1080:fill=0x2b2b2b" \
   -q:v 3 overview.jpg
 ```
