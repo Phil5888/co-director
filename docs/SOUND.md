@@ -16,9 +16,10 @@ What applies to one film only (sounds, places, rules of its world, decisions) go
 **Cue sheet** (`docs/sound/CUE_SHEET.md`): the plain checklist, needs no sound tools and works for every film, also the short path.
 `./film cue-sheet` reads the shot list (`docs/story/SHOTS.md`, columns `ID`, `Action`, `Sound`; durations from the scene modules or, before
 they exist, from its duration column) and writes one line per sound: box to tick, film time, shot, what is on screen, sound needed, and a
-column for the file or a note. A sound note is split at `,` and `;` (outside brackets); a note like `-`, `none`, `silence` or `no …` is an
-intended silence (no box), an empty note is missing and `./film cue-sheet check` exits with 1. Film time comes from the cut timeline once
-`./film cut` has run (the same times as `./film where`, title included), otherwise from the shots in order. Writing it again keeps ticks
+column for the file or a note. A sound note is split at `,` and `;` (outside brackets); a note like `-`, `none`, `silence` or `no …`, or a short
+one ending in `silent` (`owl silent`), is an intended silence (no box), an empty note is missing and `./film cue-sheet check` exits with 1.
+Film time comes from the cut timeline once `./film cut` has run (preview, else final; the same times as `./film where`, title included),
+otherwise from the shots in order, after the title video (`TITLE_VIDEO`) if there already is one. Writing it again keeps ticks
 and notes (matched by shot and sound text), so refresh it whenever the shot list changes. The sheet is a list for a person: the sound list
 below (frame-exact, with levels) is what the mix reads.
 
