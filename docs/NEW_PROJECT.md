@@ -44,7 +44,7 @@ For **one scene, at most 30 seconds, without world rules** (advert, greeting, te
 | 2 Characters (only if there are any) | one picture per character (below "Character sheet") | director |
 | 3 Shots | a table in `docs/story/SHOTS.md` | director |
 | 4 Storyboard | sheet with one rough picture per shot (below) | director |
-| 5 Build | `s01.py` → `check` → stills → preview → contact sheet → one blind image critic | director (preview) |
+| 5 Build (step by step, or in one go with `/goal`, below) | `s01.py` → `check` → stills → preview → contact sheet → one blind image critic | director (preview) |
 | 6 Final render | `./film final S01`, `./film assemble S01` | director |
 
 Chats change at fixed points only (storyboard OK, first preview, every second correction round at any step, the director stops): rule in the film's
@@ -65,6 +65,35 @@ If there are characters, the director sees them after the briefing and **before*
    (`import characters`).
 
 `characters.py` is not a scene: the short path limit, storyboard and film do not count it.
+
+### Step by step or in one go (`/goal`)
+After the OK for the storyboard the director chooses how the film is built up to the first preview. **Not yet tried on a real film:** say so.
+`/goal` is a command of Claude Code (<https://code.claude.com/docs/en/goal>): Claude keeps working until a stated condition is met, and
+after each turn a small second model reads the chat and decides whether it is.
+
+| | Step by step (as before, default) | In one go with `/goal` |
+|---|---|---|
+| For | the director can steer early; a wrong turn is noticed sooner | no "carry on" needed, the director can go away; Claude does not stop too early |
+| Against | the director has to be there and answer | the checking model reads only the chat and **sees no pictures**: it notices a missing render, not odd eyes; early mistakes get built upon, and that costs tokens |
+
+Both end at the same point: the first preview, which the director looks at. Everything before it (briefing, characters, shots, storyboard) is
+signed off already, and the final render still needs the director's OK. Never set a goal that contains a sign-off or taste ("until it looks good").
+
+1. **Ask once**, right after the OK for the storyboard, with the points above in two or three plain sentences. No answer or unsure: step by step.
+2. **Before the chat ends**, for both ways: storyboard kept as `docs/story/STORYBOARD.png`, commit, `HANDOVER.md` with the chosen way.
+3. **With `/goal`** tell the director, instead of "Read HANDOVER.md and carry on.": start a new session in this folder, set the permission
+   mode to **Auto** at the input field (otherwise Claude stops at every permission question), keep the computer awake and the app open, and
+   send the command below as the first message. Only the director can send it; give it complete, as one block to copy. Its text may be in the
+   film language; commands and paths stay.
+4. **Stay for the first minutes** in case a permission question appears. `/goal` shows the state, `/goal clear` ends it.
+
+```text
+/goal Read HANDOVER.md and CLAUDE.md, then build the film up to the first preview. The goal is met when the chat shows all of this, with the output of the commands as proof: (1) every shot in docs/story/SHOTS.md is built out in scripts/scenes/final/s01.py as in docs/story/STORYBOARD.png, without placeholders, or is listed as parked with the reason; (2) after the last change to the scene, ./film check S01 runs without an error, ./film preview S01 finished without an error and ./film stills-check S01 has no unexplained warning; (3) the contact sheet from ./film sheet S01 --frames 3 exists, the image critic has seen it once and its clear findings are fixed; (4) everything is committed, HANDOVER.md is rewritten and the report for me is in the chat. Do not change the briefing, characters, shots or storyboard, and do not run ./film final. Do not wait for answers from me: park what needs my decision and carry on with the rest. The goal also ends when a stop rule in co-director/docs/STEP_SIZES.md leaves nothing else to do and this is reported, or after 20 turns.
+```
+
+While the goal runs, the round limits and stop rules of `STEP_SIZES.md` apply unchanged ("When the director is away"). If it ends without a
+preview, Claude says what is missing; the director then carries on step by step or sends the command again. If `/goal` is not available
+(e.g. hooks switched off): step by step. The full process does not use it: there the director signs off in between.
 
 ## Briefing before P0
 The first step of every film, also in the short path: Claude fills `docs/BRIEFING.md` from what the director tells freely, asks only what is
