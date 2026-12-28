@@ -89,6 +89,7 @@ The rules behind it: `STEP_SIZES.md` and `NEW_PROJECT.md`. When something change
 **Claude:** builds and checks alone in between. You do not need to program or operate Blender.
 **Rendering:** Claude renders itself and tells you beforehand; on request through the queue ("Start film.command").
 **Watch and comment:** `cd ~/repos/<FILM> && ./film start`
+**After the storyboard you choose:** step by step, or Claude works alone up to the first preview (`/goal`, not yet tried on a real film).
 **Options:** two variants per character, a different style (costs more), reference pictures, or switch to the full process if the film grows.
 
 ## always · At any time

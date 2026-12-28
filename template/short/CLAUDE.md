@@ -29,6 +29,8 @@ If the film grows beyond that, tell the director; then the full process applies.
    If there are characters: after the briefing (and the style) the character sheet (`co-director/docs/NEW_PROJECT.md` "Character sheet in the short path"),
    continue only after the director's OK. Before the real build the storyboard ("Storyboard before building"): placeholders only,
    `./film stills S01`, `./film storyboard`, image critic, director's OK. Only then details and movement.
+   **After that OK let the director choose once:** step by step as before, or in one go up to the first preview with `/goal`. Name the pros
+   and cons and give the complete command (`co-director/docs/NEW_PROJECT.md` "Step by step or in one go"). All sign-offs stay.
    When the shot list has its Sound column, write the cue sheet (`./film cue-sheet`, `docs/sound/CUE_SHEET.md`) and show it: it is the checklist of the sounds.
    Before every preview `./film check S01`; afterwards `./film stills-check S01` and a contact sheet `./film sheet S01 --frames 3`.
 6. Before showing it, run the blind image critic (`film-image-critic`) once on the contact sheet and fix the clear things yourself.
@@ -39,7 +41,8 @@ If the film grows beyond that, tell the director; then the full process applies.
    chat); after every second correction round at any step (the director asks for changes and you show the result again); and whenever
    the director wants to stop (e.g. "We stop here, I need to sleep"; then start nothing new).
    To change: commit what is finished, write `HANDOVER.md` anew (never append; the next step first), and end your message by asking them
-   to start a new session in this folder and write "Read HANDOVER.md and carry on." (in the film language). Also write `HANDOVER.md`
+   to start a new session in this folder and write "Read HANDOVER.md and carry on." (in the film language;
+   after the storyboard, if they chose `/goal`: the complete `/goal` command instead). Also write `HANDOVER.md`
    anew when the film is done.
    **Always say in one short sentence why this chat ends here:** efficiency. Every step reads the whole chat again, so a new chat costs
    less. (Not needed when the director stops the chat themselves.)

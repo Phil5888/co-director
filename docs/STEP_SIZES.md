@@ -66,7 +66,8 @@ Next step: what, model · effort
 
 ## Short path (one-scene film)
 Claude builds and checks alone (stills, brightness, one contact sheet, one image-critic run, one fix round) and asks the director only at
-these points: briefing, characters (if there are any), storyboard, preview, final render. Flow: `NEW_PROJECT.md` "Short path". The stop rules apply unchanged.
+these points: briefing, characters (if there are any), storyboard, preview, final render. Flow: `NEW_PROJECT.md` "Short path". The stop rules apply unchanged,
+also when the director lets the build run with `/goal` ("Step by step or in one go" there).
 
 ## Levels per phase
 What the director gets to read when a phase starts: `OPTIONS.md` (`./film phase <key>`).

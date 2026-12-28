@@ -156,6 +156,14 @@ film folder, ask what for first.
 | Preview | the film in small resolution | wishes for changes or "fine" |
 | Final render | the finished film (`renders/final/S01.mp4` in your film folder) | done |
 
+**After the storyboard you choose** how the film gets built up to the preview:
+- **Step by step** (as before): you can steer early, but you have to be there.
+- **In one go with `/goal`:** Claude works on its own until the preview is there, and you can go away. Whether it is finished is checked by a
+  second model that reads only the chat and sees no pictures, so mistakes in the picture are found only when you look, and correcting them
+  can cost more tokens. Claude gives you the command to paste. Not yet tried on a real film.
+
+Either way nothing is rendered in full quality before you say "fine".
+
 **New chats:** a long chat gets expensive, so for a short film Claude asks you to start a new session after the storyboard, after the
 first preview and after every second round of changes. It gives you the sentence to send.
 
