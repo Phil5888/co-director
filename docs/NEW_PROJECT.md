@@ -9,11 +9,14 @@ Once per computer beforehand: install the programs (`INSTALLATION.md`); `./film 
 cd ~/repos/co-director && ./film new-project ~/repos/<FILM>
 ```
 Options: `--short` (short path, below), `--lang de` (film language; without it you are asked, default English), `--style voxel` (default),
-`papercut`, `felt`, `anime1`, `anime2`, `watercolor` (`styles/README.md`) or `own` (no kit, you build the style per film), `--director NAME` (how you want to be addressed).
+`papercut`, `felt`, `anime1`, `anime2`, `watercolor` (`styles/README.md`) or `own` (no kit, you build the style per film), `--director NAME` (how you want to be addressed),
+`--name NAME` (film name, default the folder name).
 
 With the Claude plugin, the skill `/co-director:new-film` runs this command for you (`README.md`). The target may be an empty folder.
 
 `new-project` copies `template/` and the package (without the plugin's own files) into `<FILM>/co-director/`, adds the wrapper `./film` and makes the first commit.
+**Several films in one repository:** if the target lies inside an existing git repository, no new one is created; the film is committed there, and only
+its folder. Example: `./film new-project ~/repos/my-films/rain/project --name rain --short`. Open the film folder itself in Claude, not the whole repository.
 The template contains empty skeletons: `docs/CHANGE_LOG.md`, `docs/feedback/FINDINGS.md`, `docs/story/CRITIQUE.md`, `docs/story/STORY.md`
 with sections for W/M; `.gitignore` excludes `human_input/`. Agents and skills (`film-*`, folders `film-agents/` and `film-skills/`) come with `co-director/` and are linked under `.claude/`.
 It also brings the build script (`scripts/scenes/final/build.py`), an example scene `s00.py`, with the voxel style the voxel kit
