@@ -5,6 +5,12 @@
 agents, models and permissions named here mean for you. Rules, agents and skills of this film are changed for both:
 rules here, never only in `CLAUDE.md`; agents and skills in `co-director/` through the package, then `./film assistants`.
 
+**Improving the process:** when the director says that something about the process, tools or explanations is difficult or could be better (in any words,
+e.g. "note that for co-director"), write it down with `./film improve "…" --from director` and say so in one sentence. Do the same unasked,
+without `--from`, for hurdles you notice yourself: a command that fails or misleads, a rule that does not fit, a step that needed a detour.
+One entry per point: what happened, what would help. No names, nothing private, no story details: co-director is public. Wishes about the
+film are not improvements. When a step or chat ends and there are new entries, mention the file `docs/IMPROVEMENTS.md`.
+
 Short path: **one scene, at most 30 seconds, without world rules** (`co-director/docs/NEW_PROJECT.md` "Short path").
 If the film grows beyond that, tell the director; then the full process applies. "Director" is the person making the film.
 

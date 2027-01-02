@@ -38,6 +38,8 @@ so `./film` works in PowerShell too, from the film folder.
 - Double-click "Start film.cmd" instead of "Start film.command".
 - Open a picture or video for the director with `./film open FILE` (works on every system).
 - Blender is found by itself under `C:\Program Files\Blender Foundation`; `BLENDER` in `film.conf` may keep the path of the Mac.
-- If `./film` stops in the Codex sandbox with an error from Bash itself ("signal pipe", "Win32 error 5"), nothing is broken: run the same command again with
-  approval to run outside the sandbox.
+- **Codex sandbox:** Git Bash, and so `./film`, runs in the mode `elevated` (the one that asks for administrator rights once when it is set up), but not in
+  `unelevated`: there it stops with "couldn't create signal pipe, Win32 error 5". `mxc` is not tested. On that error nothing is broken: run the command
+  again with approval to run outside the sandbox, and tell the director that the other mode avoids it (`[windows]`, `sandbox = "elevated"` in
+  `.codex/config.toml` in their user folder).
 - A freshly installed program is found only after the app has been restarted.

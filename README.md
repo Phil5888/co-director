@@ -287,6 +287,8 @@ the skill **new-film** in a new chat. What is different from Claude: [docs/ASSIS
 - Write to Claude: "I don't understand that, explain it more simply" or "Stop".
 - `./film doctor` in the film folder says whether something is missing: `cd ~/repos/my_first_film && ./film doctor`
 - Just copy error messages into the chat.
+- Something was difficult or could be better? Tell the assistant "note that for co-director". It collects such points in `docs/IMPROVEMENTS.md` of your
+  film (`./film improve`); nothing is sent by itself. You are welcome to pass them on as an [issue](https://github.com/Phil5888/co-director/issues).
 
 ## What is in this folder
 | Folder | Content |

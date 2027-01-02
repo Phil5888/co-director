@@ -165,6 +165,8 @@ case "$CMD" in
                                       Run an own script in Blender (checks, probes); never call Blender directly
 ./film running                        What is rendering or waiting right now, one line each (cheap check)
 ./film assistants [--check]           Write the film's agents and skills for Claude Code and Codex (after co-director/ was renewed); --check: only compare
+./film improve ["TEXT"] [--idea] [--from director] [--step STEP]   Note a hurdle or suggestion about the process for the makers of co-director
+                                      → docs/IMPROVEMENTS.md (nothing is sent); without text: the open ones; --done ID [--answer TEXT]
 ./film open FILE                      Open a picture, video or folder in the usual program of this computer
 ./film smoke                          Blender smoke test (version, engine, small test image) as a job
 ./film wait [NAME] [--timeout S]      Blocks until the job is done (at most 170 s per call), prints one line
@@ -476,6 +478,7 @@ EOF_H
     echo; echo "First comes the briefing (docs/BRIEFING.md): just tell the assistant what you have in mind. Reference images help (references/)."
     echo "Next: open this folder in the Claude app (Code tab, Local) or in the ChatGPT app (Codex). Start prompt: $SHOWDIR/README.md" ;;
   assistants) run python3 -I "$MT/assistants.py" "$@" ;;
+  improve) python3 -I "$MT/improve.py" "$@" ;;
   open) [ -e "${1:-}" ] || { echo "File not found: ${1:-}, e.g. ./film open renders/sheets/storyboard.png" >&2; exit 2; }; open_file "$1" ;;
   smoke)  BFLAGS=--factory-startup BS="$MT/blender_smoketest.py" QUEUE=1 blender_job smoke ;;
   wait)

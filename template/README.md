@@ -17,6 +17,8 @@ When I should look at or approve something, open the picture or video for me and
 My idea: <tell in a few sentences what you want to see>
 ```
 To stop, just write, for example, "We stop here, I need to sleep." The assistant then saves the handover note.
+Something about the process was difficult or could be better? Just say so ("note that for co-director"): it goes into `docs/IMPROVEMENTS.md`, which
+you can pass on. Nothing is sent by itself.
 To continue later: new session in this folder, "Read HANDOVER.md and carry on."
 
 ## Where things are

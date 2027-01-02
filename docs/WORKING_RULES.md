@@ -81,6 +81,7 @@ Every file the assistant reads costs context. Target and maximum sizes (`./film 
 | `docs/LESSONS.md` | ≤ 15 KB, by topic | move general things into the process at the end of a phase and delete them here; no sections per phase |
 | `docs/story/CRITIQUE.md` | latest run per object | older runs into `docs/archive/` |
 | character sheets, process docs | ≤ 20 KB | split by subtopic |
+Hurdles and suggestions about the process itself: `./film improve` → `docs/IMPROVEMENTS.md`, passed on by hand to whoever looks after co-director.
 General lessons belong in the process (skill, agent, checklist), not in the film's lessons; only dimensions, places and costs stay with the film.
 
 ## Tool traps

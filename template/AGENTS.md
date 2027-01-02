@@ -5,6 +5,12 @@
 agents, models and permissions named here mean for you. Rules, agents and skills of this film are changed for both:
 rules here, never only in `CLAUDE.md`; agents and skills in `co-director/` through the package, then `./film assistants`.
 
+**Improving the process:** when the director says that something about the process, tools or explanations is difficult or could be better (in any words,
+e.g. "note that for co-director"), write it down with `./film improve "…" --from director` and say so in one sentence. Do the same unasked,
+without `--from`, for hurdles you notice yourself: a command that fails or misleads, a rule that does not fit, a step that needed a detour.
+One entry per point: what happened, what would help. No names, nothing private, no story details: co-director is public. Wishes about the
+film are not improvements. When a step or chat ends and there are new entries, mention the file `docs/IMPROVEMENTS.md`.
+
 1. **First read only** `HANDOVER.md` (short, git-ignored, gets overwritten). Everything else only when the step needs it.
    Do not read decisions in one go: `./film d` (short list of all phases), `./film d D100` (one line), `./film d word` (search).
 2. **Language:** talk and write film documents in the film language (`FILM_LANGUAGE` in `film.conf`); address the person as `DIRECTOR`
