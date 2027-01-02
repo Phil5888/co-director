@@ -11,9 +11,9 @@ _As of <DATE>, newly created in the short path (one scene, at most 30 s). Git: `
    `./film variants renders/final_preview/stills/FIG-*.png` → director's OK (`co-director/docs/NEW_PROJECT.md` "Character sheet in the short path").
 4. Shots as a table in `docs/story/SHOTS.md`, director's sign-off.
 5. **Storyboard:** `scripts/scenes/final/s01.py` with placeholders only → `./film stills S01` → `./film storyboard` → image critic → director's OK.
-   Then the director chooses: step by step, or in one go up to the first preview with `/goal` (CLAUDE.md rule 5).
+   Then the director chooses: step by step, or in one go up to the first preview with `/goal` (AGENTS.md rule 5).
 6. Build out `s01.py` → `./film check S01` → `./film stills S01` → `./film preview S01` → `./film sheet S01 --frames 3`.
-   Then open the video for the director **and name the review tool** (`cd ~/repos/<FILM> && ./film start`; CLAUDE.md rule 4).
+   Then open the video for the director **and name the review tool** (`cd ~/repos/<FILM> && ./film start`; AGENTS.md rule 4).
 7. After approval: `./film final S01`, then `./film assemble S01`.
 
 ## State

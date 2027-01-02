@@ -26,7 +26,8 @@ echo "Queue running in $ROOT (Ctrl-C stops it). Jobs: $PEND/*.sh"
 while true; do
   pulse
   found=0
-  for job in $(ls "$PEND"/*.sh 2>/dev/null | sort); do
+  for job in "$PEND"/*.sh; do   # sorted by name, folders may contain spaces
+    [ -e "$job" ] || continue
     found=1
     name="$(basename "$job" .sh)"
     mv "$job" "$RUN/$name.sh"

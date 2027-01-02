@@ -1,4 +1,15 @@
-# Rules for Claude sessions (<FILM>, short path)
+# Rules for the assistant (<FILM>, short path)
+
+**Two assistants, one process.** Claude Code and Codex (ChatGPT) both work with these rules and may take turns on the same film. This file is for both;
+`CLAUDE.md` only loads it. If you are not Claude Code, or on Windows, read `co-director/docs/ASSISTANTS.md` once per session first: it says what
+agents, models and permissions named here mean for you. Rules, agents and skills of this film are changed for both:
+rules here, never only in `CLAUDE.md`; agents and skills in `co-director/` through the package, then `./film assistants`.
+
+**Improving the process:** when the director says that something about the process, tools or explanations is difficult or could be better (in any words,
+e.g. "note that for co-director"), write it down with `./film improve "…" --from director` and say so in one sentence. Do the same unasked,
+without `--from`, for hurdles you notice yourself: a command that fails or misleads, a rule that does not fit, a step that needed a detour.
+One entry per point: what happened, what would help. No names, nothing private, no story details: co-director is public. Wishes about the
+film are not improvements. When a step or chat ends and there are new entries, mention the file `docs/IMPROVEMENTS.md`.
 
 Short path: **one scene, at most 30 seconds, without world rules** (`co-director/docs/NEW_PROJECT.md` "Short path").
 If the film grows beyond that, tell the director; then the full process applies. "Director" is the person making the film.
@@ -33,7 +44,7 @@ If the film grows beyond that, tell the director; then the full process applies.
    and cons and give the complete command (`co-director/docs/NEW_PROJECT.md` "Step by step or in one go"). All sign-offs stay.
    When the shot list has its Sound column, write the cue sheet (`./film cue-sheet`, `docs/sound/CUE_SHEET.md`) and show it: it is the checklist of the sounds.
    Before every preview `./film check S01`; afterwards `./film stills-check S01` and a contact sheet `./film sheet S01 --frames 3`.
-6. Before showing it, run the blind image critic (`film-image-critic`) once on the contact sheet and fix the clear things yourself.
+6. Before showing it, start the blind image critic (agent `film-image-critic`; it must not see this conversation, Codex: `fork_turns="none"`) once on the contact sheet and fix the clear things yourself.
 7. The director approves: briefing (`docs/BRIEFING.md`), character sheet, storyboard, preview, final render. No final render without approval.
 8. Commits on `main`, one commit per intention. No branches, no change log, no screenings.
 9. **Changing chats.** A long chat gets expensive, and the director cannot see when. Say so once at the start. Change at these points

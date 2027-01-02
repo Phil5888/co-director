@@ -1,0 +1,3 @@
+# Scripts need Unix line ends, also when git on Windows would change them
+* text=auto eol=lf
+*.cmd text eol=crlf

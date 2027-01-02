@@ -29,7 +29,7 @@ as described in `NEW_PROJECT.md`.
 ## World rules, motives and "Carries"
 - World rules `W1 …` and motives/character goals `M1 …` are numbered in `story/STORY.md`. Numbers are never reused;
   a dropped one stays with "dropped (Dxxx)".
-- The shot list has the column **"Carries"**: which W/M the shot shows or needs (may be empty). Claude fills it once after the story
+- The shot list has the column **"Carries"**: which W/M the shot shows or needs (may be empty). The assistant fills it once after the story
   sign-off (level A), the director spot-checks (B); after that it is maintained with every L2 change.
 - **Check rule:** every W and every M needs at least one shot that **introduces** it before it carries the plot.
   The rule checker reports shots that break a W without listing that as intent in "Carries".

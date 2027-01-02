@@ -30,7 +30,7 @@ The draft is created once from the Sound column of the shot list; after that onl
 
 **Sound collection** (`docs/sound/CANDIDATES.csv`): one line per suggestion for each sound (Freesound number, optional `start`/`length` to trim).
 `fetch` downloads the preview MP3s (you need a free Freesound API key for the search), trims them and levels all to −20 LUFS so that the
-louder one does not win the comparison. Key sounds get A/B/C on the audition page (`page --embed` = one file to share), Claude picks the rest.
+louder one does not win the comparison. Key sounds get A/B/C on the audition page (`page --embed` = one file to share), the assistant picks the rest.
 `choose` copies to `assets/audio/SOUND.mp3` and writes file, source and licence into `SOUNDS.csv` and `assets/audio/LICENSES.csv`
 (the credits are made from it). Sites that block scripts (Pixabay, Sonniss) only through files from the director's browser.
 
@@ -59,7 +59,7 @@ Freesound needs your free API key in the environment variable `FREESOUND_KEY`; t
 end. Condition: after the timing lock the final render changes picture quality only, no frame counts (check with `./film lock-check`).
 
 ## Checks before anyone listens ("numbers first, ears second")
-As with the picture, Claude first checks what can be measured:
+As with the picture, the assistant first checks what can be measured:
 1. **Complete:** every sound note in `SHOTS.md` has a line in the sound list, every line an existing file, every file a licence line
    (CC0, CC BY, Sonniss, Pixabay, own, paid AI).
 2. **Rules:** the sound rules of the film's world hold (which character is silent, where there is silence).
@@ -72,7 +72,7 @@ Only when everything is green does the block go to the director.
 
 ## How you listen and give feedback
 - **In the review tool** (`./film review`): play a scene or block, pause at the spot, write a comment. The time range is saved with it,
-  Claude finds the sound line itself (`./film comments` names it). Single sounds on the page "Listen to sounds". Then "block A done" in the
+  the assistant finds the sound line itself (`./film comments` names it). Single sounds on the page "Listen to sounds". Then "block A done" in the
   chat, followed by a fix session.
 - **Audition page:** per key sound three buttons A/B/C; choose one or write "none, rather …".
 - **In pieces:** one block per round, at most 70 s, a fresh session per block.

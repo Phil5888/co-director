@@ -1,0 +1,92 @@
+# Checks the tools on Linux, macOS and Windows; on Windows also with a real Blender (Cycles, because the test computer has no graphics card).
+name: check
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  film:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scripts
+        run: bash -n tools/film && python3 -m py_compile tools/*.py template/scripts/*.py
+      - name: Trial film
+        run: |
+          git config --global user.name test && git config --global user.email test@example.org
+          ./film new-project "$RUNNER_TEMP/my films/trial" --short --lang en
+          cd "$RUNNER_TEMP/my films/trial"
+          ./film help > /dev/null && ./film assistants --check && test -z "$(git status --short)"
+  windows:
+    runs-on: windows-latest
+    defaults: { run: { shell: powershell } }      # Windows PowerShell 5, as on a normal PC
+    steps:
+      - uses: actions/checkout@v4
+      - name: Programs
+        run: |
+          foreach ($id in 'BlenderFoundation.Blender','Gyan.FFmpeg') {      # the same way as in docs/INSTALLATION.md
+            winget install --id $id -e --accept-source-agreements --accept-package-agreements --disable-interactivity | Select-Object -Last 1
+          }
+          "$env:LOCALAPPDATA/Microsoft/WinGet/Links" | Add-Content $env:GITHUB_PATH
+          py -m pip install -q pillow
+          git config --global user.name test
+          git config --global user.email test@example.org
+      - name: Trial film (folder with a space)
+        run: |
+          ./film new-project "$env:RUNNER_TEMP/my films/trial" --short --lang en
+          if ($LASTEXITCODE) { exit 1 }
+          cd "$env:RUNNER_TEMP/my films/trial"
+          ./film doctor
+          if ($LASTEXITCODE) { exit 1 }
+          ./film assistants --check
+          if ($LASTEXITCODE) { exit 1 }
+          if (git status --short) { git status; exit 1 }
+          if ((git ls-files -s film) -notmatch '^100755') { 'film is not executable in git'; exit 1 }
+          $umlaut = [string][char]0xE4      # PowerShell 5 would misread it in this file
+          ./film improve "Folder $umlaut is $env:USERPROFILE/x" --idea --step installation
+          if ((Get-Content docs/IMPROVEMENTS.md -Encoding UTF8 -Raw) -notmatch "Folder $umlaut is ~/x") { Get-Content docs/IMPROVEMENTS.md; exit 1 }
+          (Get-Content film.conf) -replace '^ENGINE=.*','ENGINE="cycles"' | Set-Content film.conf
+      - name: Stills, sheet, queue
+        if: ${{ !cancelled() }}
+        run: |
+          cd "$env:RUNNER_TEMP/my films/trial"
+          ./film check S00
+          ./film stills S00
+          if ($LASTEXITCODE) { exit 1 }
+          ./film stills-check S00
+          ./film variants (Get-ChildItem renders/final_preview/stills/S00-*.png | Resolve-Path -Relative | ForEach-Object { $_ -replace '\\','/' })
+          if ($LASTEXITCODE) { exit 1 }
+          ./film storyboard
+          if ($LASTEXITCODE) { exit 1 }
+          ./film stills S00 --shots S00-02 --queue      # not ./film smoke: that needs a graphics card
+          ./film queue --once
+          ./film result
+          if ((Get-Content jobs/done/*.status) -notmatch '^0 ') { Get-Content jobs/done/*.log; exit 1 }
+          ./film running
+      - name: Preview frames and review tool
+        if: ${{ !cancelled() }}
+        run: |
+          cd "$env:RUNNER_TEMP/my films/trial"
+          mkdir renders/final_preview -Force | Out-Null
+          ffmpeg -v error -f lavfi -i testsrc=s=320x180:r=24:d=20 -pix_fmt yuv420p renders/final_preview/S00.mp4
+          ./film frames S00
+          if ($LASTEXITCODE) { exit 1 }
+          ./film sheet S00
+          if ($LASTEXITCODE) { exit 1 }
+          $p = Start-Process -PassThru -NoNewWindow cmd -ArgumentList '/c','film.cmd review --no-open'
+          Start-Sleep 8
+          $scan = Invoke-RestMethod http://127.0.0.1:8765/api/scan
+          $scan | ConvertTo-Json -Depth 6 | Out-String | ForEach-Object { $_.Substring(0, [Math]::Min(3000, $_.Length)) }
+          ./film comments
+          if ($LASTEXITCODE) { exit 1 }
+          ./film correction-start S00 "test"
+          ./film corrections
+          if ($LASTEXITCODE) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: windows-pictures, path: "${{ runner.temp }}/my films/trial/renders/**/*.png", if-no-files-found: ignore }

@@ -5,5 +5,5 @@ cd "$(dirname "$0")" || exit 1
 printf '\033]0;Film: review and queue\007'
 ./film start
 status=$?
-[ $status -ne 0 ] && { echo; echo "Something went wrong (code $status). Send these lines to Claude."; read -r -p "Press Enter to close the window." _; }
+[ $status -ne 0 ] && { echo; echo "Something went wrong (code $status). Send these lines to the assistant."; read -r -p "Press Enter to close the window." _; }
 exit $status

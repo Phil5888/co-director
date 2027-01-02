@@ -1,9 +1,9 @@
-# Render loop with Claude (saving tokens)
+# Render loop with the assistant (saving tokens)
 
 For all films; a film's measurements and findings go into its `docs/LESSONS.md`.
 Building and measuring in the running Blender UI: `BLENDER_MCP.md`. This file is about renders.
 
-Goal: Claude starts renders, waits, judges, fixes and repeats until the worst mistakes are gone.
+Goal: the assistant starts renders, waits, judges, fixes and repeats until the worst mistakes are gone.
 Rendering costs no tokens (it runs on your computer, the scripts are reproducible). Tokens are spent on **waiting, reading results and
 thinking**. The rules aim at that.
 
@@ -35,7 +35,7 @@ change (data values)  →  ./film check  →  (while building: measure via MCP, 
    (Workbench, object ID, no light, seconds). A Python tool counts visible pixels, bounding box and overlap per character/prop and reports e.g.
    `S01-02: pot 3 % visible (expected ≥ 40 %)`. It would replace most "look at the picture" steps with numbers.
 6. **Fixed corrections without a model.** What can be calculated, a script does: exposure towards a target brightness (factor from
-   `stills_check`), searching a new camera position, searching an arm path. Claude decides only when no fixed fixer applies.
+   `stills_check`), searching a new camera position, searching an arm path. The assistant decides only when no fixed fixer applies.
 7. **Changes as data.** Camera, light, durations, paths in small data files, changed by targeted replacement; do not re-read large files.
 8. **Keep the context clean.** One loop = one short session starting from `HANDOVER.md`. No raw PNGs in the context, only contact sheets.
    Optionally a cheaper model (Sonnet low/medium) for the loop, Opus only for design work.
@@ -49,7 +49,7 @@ change (data values)  →  ./film check  →  (while building: measure via MCP, 
     a) `film-continuity-checker` only at milestones: once per phase over the whole film, not per block (if needed only for scenes whose
        layout changed).
     b) Both agents get the list of "known/parked" items (from `HANDOVER.md` and `CRITIQUE.md`) in their task and report only new things.
-    c) Agents only on the **first** sheet of a block; fix rounds are checked by Claude itself (numbers + one sheet).
+    c) Agents only on the **first** sheet of a block; fix rounds are checked by the assistant itself (numbers + one sheet).
     d) Keep sheets small: 3 pictures per shot, 1200 px wide (`FRAMES=3 ./film sheet-block …`); cut into parts of ≤ 10 rows.
     e) Cost per session as one line "Cost:" in `docs/LESSONS.md` (main session estimated, agents measured, render time).
 
@@ -61,7 +61,7 @@ stopped with `HUNG` when it prints nothing and writes no file for `STALL_TIMEOUT
 **never call Blender directly.** Own scripts (checks, probes, measurements): `./film blender SCRIPT.py` (with a file:
 `./film blender FILE.blend SCRIPT.py`).
 
-**What Claude does itself**, in a single chat, in a thread and as coordinator:
+**What the assistant does itself**, in a single chat, in a thread and as coordinator:
 1. When starting something in the background (render, command, agent, thread), say how long it should take.
 2. Look once that time has passed, and also whenever the director writes while it is still running. `./film running` prints one line per
    render with its age and its last progress, plus jobs that wait for a queue that is not running (about 50–100 tokens).
@@ -71,14 +71,14 @@ stopped with `HUNG` when it prints nothing and writes no file for `STALL_TIMEOUT
 
 Do not poll in a loop: a few single looks cost almost nothing, one every few seconds does.
 
-## How Claude reaches Blender
+## How the assistant reaches Blender
 | Way | Needs | Use |
 |---|---|---|
 | **Queue** (`./film queue`, jobs in `jobs/pending/`) | the director starts `./film queue` once; computer stays awake (the queue uses `caffeinate` on macOS) | **default for the loop**: robust, reproducible, logs as files |
 | Blender MCP interactive (`execute_blender_code`, screenshots) | Blender running (throwaway window), add-on active, server on port 9876 | **default for building, measuring, investigating**, via `tools/mcp_run.py`; never for renders (`BLENDER_MCP.md`) |
 | Blender MCP CLI (`*_for_cli`) | `BLENDER_PATH` for the MCP server and a saved `.blend` | **not used** (`BLENDER_MCP.md` "Measuring without a window") |
 
-**The session renders itself:** if `./film queue` is running, Claude drops jobs, waits for `jobs/done/*.status`, checks numbers and sheet and
+**The session renders itself:** if `./film queue` is running, the assistant drops jobs, waits for `jobs/done/*.status`, checks numbers and sheet and
 fixes things within the limits of `STEP_SIZES.md`.
 
 **Scene folders for corrections:** after every preview, `renders/scenes/<SCENE>/` is created (latest render as MP4, every frame as

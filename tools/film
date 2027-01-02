@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One wrapper for all recurring commands. Every call prints the complete (copyable) command before running it.
 # Usage:  cd ~/repos/MY_FILM && ./film help
-# If Blender cannot run here (e.g. in Claude's Linux VM) or --queue is set, the job is put into jobs/pending/.
+# If Blender cannot run here (e.g. in a virtual machine or the cloud) or --queue is set, the job is put into jobs/pending/.
 set -u
 # Lives in <package>/tools/; called through the wrapper ./film in the project folder (which sets FILM_ROOT).
 CALLER="$PWD"
@@ -19,6 +19,29 @@ IN_PKG=0; [ "$PKG" = "$ROOT" ] && IN_PKG=1   # called in the package folder itse
 : "${SOUND_DIR:=renders/sound}" "${SOUND_CATALOG:=}" "${SOUND_LIST:=}"   # sound tracks (./film sound-mix), sound catalog and sound list for ./film review
 SOUNDARGS=(--sound-dir "$SOUND_DIR"); [ -n "$SOUND_CATALOG" ] && SOUNDARGS+=(--catalog "$SOUND_CATALOG"); [ -n "$SOUND_LIST" ] && SOUNDARGS+=(--sound-list "$SOUND_LIST")
 
+# Windows (Git Bash, started by film.cmd): find the real Python (python3 is often only a pointer to the Microsoft Store) and Blender
+WIN=0; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) WIN=1 ;; esac
+if [ "$WIN" = 1 ]; then
+  for p in "${FILM_PYTHON:-}" "py -3" python python3; do
+    [ -n "$p" ] || continue
+    FILM_PYTHON="$($p -I -c 'import sys; print(sys.executable)' 2>/dev/null | tr -d '\r')" && [ -n "$FILM_PYTHON" ] && break
+  done
+  if [ -n "${FILM_PYTHON:-}" ]; then
+    FILM_PYTHON="$(cygpath -u "$FILM_PYTHON")"; export FILM_PYTHON
+    python3() { "$FILM_PYTHON" -X utf8 "$@"; }; export -f python3   # exported: the jobs of the queue use it too
+  fi
+  if [ ! -x "$BLENDER" ]; then
+    b="$(ls -d "$(cygpath -u "${PROGRAMFILES:-C:/Program Files}")/Blender Foundation"/Blender*/blender.exe 2>/dev/null | sort -V | tail -1)"
+    [ -n "$b" ] && BLENDER="$(cygpath -m "$b")"
+  fi
+fi
+open_file() {  # opens a file or address in the program the computer uses for it
+  if [ "$WIN" = 1 ]; then case "$1" in http*) start "" "$1" ;; *) start "" "$(cygpath -w "$1")" ;; esac
+  elif command -v open >/dev/null; then open "$1"
+  elif command -v xdg-open >/dev/null; then xdg-open "$1" >/dev/null 2>&1
+  else echo "Open it yourself: $1"; fi
+}
+
 QUEUE=0
 ARGS=()
 for x in "$@"; do if [ "$x" = "--queue" ]; then QUEUE=1; else ARGS+=("$x"); fi; done
@@ -26,6 +49,7 @@ set -- ${ARGS[@]+"${ARGS[@]}"}
 CMD="${1:-help}"; shift || true
 
 SHOW="${PROJECT_DIR:-$ROOT}"   # path for copyable output (on your computer), independent of where ./film runs
+[ "$WIN" = 1 ] && SHOW="$(cygpath -m "$ROOT")"   # PROJECT_DIR may be the path on somebody else's Mac
 run() { echo "+ cd $SHOW && $*"; "$@"; }
 
 queue_state() {  # sets QSTATE (text) and QALIVE (1 = alive, 0 = not active); source: jobs/.alive and jobs/running/
@@ -74,7 +98,9 @@ active_runs() {  # one line per Blender run that is going on now: name, time so 
   for f in renders/.running/*; do
     [ -f "$f" ] || continue
     pid="${f##*/}"
-    if ! kill -0 "$pid" 2>/dev/null; then rm -f "$f"; continue; fi
+    if [ "$WIN" = 1 ]; then   # Bash does not know the process numbers of Windows; run_blender.py renews the file every 10 s
+      [ $((now - $(date -r "$f" +%s))) -le 60 ] || { rm -f "$f"; continue; }
+    elif ! kill -0 "$pid" 2>/dev/null; then rm -f "$f"; continue; fi
     read -r name started last < "$f" || continue
     echo "RUNNING $name for $((now - started)) s, last progress $((now - last)) s ago (stopped after $STALL_TIMEOUT s without)"
   done
@@ -138,6 +164,10 @@ case "$CMD" in
 ./film blender [FILE.blend] SCRIPT.py [ARGS…]
                                       Run an own script in Blender (checks, probes); never call Blender directly
 ./film running                        What is rendering or waiting right now, one line each (cheap check)
+./film assistants [--check]           Write the film's agents and skills for Claude Code and Codex (after co-director/ was renewed); --check: only compare
+./film improve ["TEXT"] [--idea] [--from director] [--step STEP]   Note a hurdle or suggestion about the process for the makers of co-director
+                                      → docs/IMPROVEMENTS.md (nothing is sent); without text: the open ones; --done ID [--answer TEXT]
+./film open FILE                      Open a picture, video or folder in the usual program of this computer
 ./film smoke                          Blender smoke test (version, engine, small test image) as a job
 ./film wait [NAME] [--timeout S]      Blocks until the job is done (at most 170 s per call), prints one line
 ./film result [NAME]                  Compact result: status plus only the error/warning lines of the log
@@ -151,27 +181,28 @@ EOF_H
   doctor)
     # Checks the requirements (docs/INSTALLATION.md in the package). Exit 1 if something important is missing.
     bad=0; ok() { echo "OK      $1"; }; hint() { echo "NOTE    $1"; }; miss() { echo "MISSING $1"; echo "        -> $2"; bad=1; }
-    case "$(uname -s)" in Darwin) ok "Mac";; *) hint "Only tested on the Mac ($(uname -s)): check the paths in film.conf";; esac
+    case "$(uname -s)" in Darwin) ok "Mac";; *) [ "$WIN" = 1 ] && hint "Windows: the tools are tested there, but no whole film has been made on it yet" || hint "Only tested on the Mac ($(uname -s)): check the paths in film.conf";; esac
+    tip() { if [ "$WIN" = 1 ]; then echo "$2, then restart the app"; else echo "$1"; fi; }   # tip MAC WINDOWS
     if [ "$IN_PKG" = 1 ] && [ "$BLENDER" = blender ]; then BLENDER="$(command -v blender || echo /Applications/Blender.app/Contents/MacOS/Blender)"; fi
     if [ -x "$BLENDER" ]; then ok "Blender: $("$BLENDER" --version 2>/dev/null | head -1)"
-    else miss "Blender not found ($BLENDER)" "Download Blender from blender.org and drag it into the Applications folder; if it lives elsewhere: set BLENDER in film.conf"; fi
+    else miss "Blender not found ($BLENDER)" "$(tip "Download Blender from blender.org and drag it into the Applications folder; if it lives elsewhere: set BLENDER in film.conf" "winget install --id BlenderFoundation.Blender -e (or the installer from blender.org)")"; fi
     if command -v git >/dev/null && git --version >/dev/null 2>&1; then ok "$(git --version)"
       if [ -n "$(git config user.name)" ] && [ -n "$(git config user.email)" ]; then ok "Git name and email set"
       else miss "Git does not know your name or email" "git config --global user.name \"Your Name\" && git config --global user.email \"you@example.org\""; fi
-    else miss "Git" "in the terminal: xcode-select --install"; fi
+    else miss "Git" "$(tip "in the terminal: xcode-select --install" "winget install --id Git.Git -e")"; fi
     if command -v python3 >/dev/null && python3 -I -c 'pass' 2>/dev/null; then ok "$(python3 --version)"
-      python3 -I -c 'import PIL' 2>/dev/null && ok "Pillow (images and contact sheets)" || miss "Pillow (for contact sheets)" "python3 -m pip install pillow"
-    else miss "Python 3" "download from python.org"; fi
-    command -v ffmpeg >/dev/null && ok "ffmpeg" || miss "ffmpeg (for videos and contact sheets)" "first Homebrew (brew.sh), then: brew install ffmpeg"
-    command -v claude >/dev/null && ok "Claude Code" || hint "claude not found in the terminal (not needed if you use the Claude app)"
+      python3 -I -c 'import PIL' 2>/dev/null && ok "Pillow (images and contact sheets)" || miss "Pillow (for contact sheets)" "$(tip "python3 -m pip install pillow" "& \"$(cygpath -m "${FILM_PYTHON:-python}")\" -m pip install pillow")"
+    else miss "Python 3" "$(tip "download from python.org" "winget install --id Python.Python.3.13 -e")"; fi
+    command -v ffmpeg >/dev/null && ok "ffmpeg" || miss "ffmpeg (for videos and contact sheets)" "$(tip "first Homebrew (brew.sh), then: brew install ffmpeg" "winget install --id Gyan.FFmpeg -e")"
+    AI=""; command -v claude >/dev/null && AI="Claude Code"; command -v codex >/dev/null && AI="${AI:+$AI, }Codex"
+    [ -n "$AI" ] && ok "Assistant in the terminal: $AI" || hint "Neither claude nor codex found in the terminal (not needed if you use the Claude app or the ChatGPT app)"
     if [ "$IN_PKG" = 0 ]; then
       [ -f "$BUILD_SCRIPT" ] && ok "Build script: $BUILD_SCRIPT" || miss "Build script $BUILD_SCRIPT" "check BUILD_SCRIPT in film.conf"
       for p in "$PKG/styles/${STYLE:-voxel}"/*; do          # the kit of the film's style pack (none for "own")
         k="$(basename "$p")"; case "$k" in README.md|s00.py|demo.jpg|__pycache__|\*) continue ;; esac
         [ -e "scripts/$k" ] && ok "Style kit scripts/$k" || hint "scripts/$k is missing (kit of the style ${STYLE:-voxel})"
       done
-      broken=0; n=0; for a in .claude/agents/*.md; do n=$((n + 1)); [ -f "$a" ] || broken=1; done
-      [ "$n" -gt 0 ] && [ "$broken" = 0 ] && ok "Agents under .claude/agents" || hint "Film agents are missing under .claude/agents (co-director/film-agents/README.md)"
+      python3 -I "$MT/assistants.py" --check >/dev/null 2>&1 && ok "Agents and skills for Claude Code and Codex" || hint "Agents or skills are missing or old: ./film assistants"
       git remote | grep -q . && ok "Backup: git remote set up" || hint "No git remote yet: the work only lives on this computer (can wait)"
     fi
     if [ "$bad" = 0 ]; then echo "Everything important is there."
@@ -359,7 +390,7 @@ EOF_H
   docs-check)
     # Files that weigh on the context: everything above the limit except archive and images
     LIM=$(( ${1:-20} * 1024 ))
-    find docs co-director/docs co-director/skills co-director/agents CLAUDE.md HANDOVER.md -name '*.md' -not -path '*/archive/*' 2>/dev/null \
+    find docs co-director/docs co-director/skills co-director/agents AGENTS.md CLAUDE.md HANDOVER.md -name '*.md' -not -path '*/archive/*' 2>/dev/null \
       | while read -r F; do B=$(wc -c < "$F" | tr -d ' '); [ "$B" -gt "$LIM" ] && echo "$((B/1024)) KB  $F"; done | sort -rn \
       | { out=$(cat); if [ -n "$out" ]; then echo "$out"; echo "→ shorten, split or archive (WORKING_RULES.md, keeping documents small)"; else echo "All documentation files are below $((LIM/1024)) KB."; fi; } ;;
   blind)
@@ -380,34 +411,34 @@ EOF_H
       *) Z="$1"; shift ;;
     esac; done
     [ -n "$Z" ] || { echo "Target folder missing, e.g. ./film new-project ~/repos/my_first_film --short" >&2; exit 2; }
-    DST="${Z/#\~/$HOME}"; DST="${DST%/}"; case "$DST" in /*) ;; *) DST="$CALLER/$DST" ;; esac
+    DST="${Z/#\~/$HOME}"; [ "$WIN" = 1 ] && DST="$(cygpath -u "$DST")"; DST="${DST%/}"; case "$DST" in /*) ;; *) DST="$CALLER/$DST" ;; esac
     [ -d "$DST" ] && DST="$(cd "$DST" && pwd)"   # so that "." gets its real folder name
     case "$(basename "$DST")" in *[!A-Za-z0-9._-]*|.*|"") echo "Folder name may only contain letters, digits, dot, dash and underscore: $(basename "$DST")" >&2; exit 2 ;; esac
     NAME="${NAME:-$(basename "$DST")}"
     case "$NAME" in *[!A-Za-z0-9._-]*|.*) echo "--name may only contain letters, digits, dot, dash and underscore: $NAME" >&2; exit 2 ;; esac
-    # an empty folder may be used (e.g. the one just opened in Claude): nothing in it but .claude, .DS_Store or a git repo without commits
+    # an empty folder may be used (e.g. the one just opened in the app): nothing in it but .claude, .codex, .agents, .DS_Store or a git repo without commits
     if [ -e "$DST" ]; then
-      [ -d "$DST" ] && [ -z "$(ls -A "$DST" | grep -vxE '\.claude|\.DS_Store|\.git')" ] && { [ ! -e "$DST/.git" ] || ! git -C "$DST" rev-parse --verify -q HEAD >/dev/null 2>&1; } \
+      [ -d "$DST" ] && [ -z "$(ls -A "$DST" | grep -vxE '\.claude|\.codex|\.agents|\.DS_Store|\.git')" ] && { [ ! -e "$DST/.git" ] || ! git -C "$DST" rev-parse --verify -q HEAD >/dev/null 2>&1; } \
         || { echo "Already exists and is not empty: $DST" >&2; exit 2; }
     fi
     case "$DST/" in "$PKG"/*) echo "The film folder must be outside the package folder ($PKG)" >&2; exit 2 ;; esac
     case "$ST" in *[!a-z0-9_-]*|"") echo "--style: not a style name: '$ST'" >&2; exit 2 ;; esac
     [ "$ST" = own ] || [ -d "$PKG/styles/$ST" ] || { echo "--style: $(cd "$PKG/styles" && ls -d */ | tr -d / | tr '\n' ' ')or own, not '$ST'" >&2; exit 2; }
     if [ -z "$FL" ] && [ -t 0 ]; then
-      echo "Which language should the film be made in? Claude talks and writes the film documents in it."
+      echo "Which language should the film be made in? The assistant talks and writes the film documents in it."
       read -r -p "Language code (en, de, fr, es …) [en]: " FL || FL=""
     fi
     FL="${FL:-en}"
     printf '%s' "$FL" | grep -qE '^[A-Za-z]{2,3}(-[A-Za-z]{2,4})?$' || { echo "Not a language code: $FL (e.g. en, de, pt-BR)" >&2; exit 2; }
     DIR="$(printf '%s' "$DIR" | tr -d '"$`\\|&')"
     mkdir -p "$DST/co-director" && cp -R "$PKG/template/." "$DST/" \
-      && (cd "$PKG" && tar cf - --exclude=__pycache__ --exclude=.git --exclude=.claude .) | (cd "$DST/co-director" && tar xf -) || exit 1
+      && (cd "$PKG" && tar cf - --exclude=__pycache__ --exclude=.git --exclude=.claude --exclude=.github .) | (cd "$DST/co-director" && tar xf -) || exit 1
     # rules and wrapper for working on the package and the plugin around it: not for a film
-    rm -rf "$DST/co-director/CLAUDE.md" "$DST/co-director/film" "$DST/co-director/.claude-plugin" "$DST/co-director/skills" "$DST/co-director/media" \
+    rm -rf "$DST/co-director/CLAUDE.md" "$DST/co-director/AGENTS.md" "$DST/co-director/film" "$DST/co-director/film.cmd" "$DST/co-director/.claude-plugin" "$DST/co-director/skills" "$DST/co-director/media" \
       "$DST/co-director/.in_use" "$DST/co-director/.orphaned_at"
     chmod +x "$DST/film" "$DST/Start film.command"
     if [ "$SHORTFILM" = 1 ]; then
-      cp "$DST/short/CLAUDE.md" "$DST/CLAUDE.md" && cp "$DST/short/HANDOVER_START.md" "$DST/HANDOVER_START.md" || exit 1
+      cp "$DST/short/AGENTS.md" "$DST/AGENTS.md" && cp "$DST/short/HANDOVER_START.md" "$DST/HANDOVER_START.md" || exit 1
       rm -f "$DST"/docs/{ROADMAP.md,CHANGE_LOG.md,CLAUDE_PROJECT.md} "$DST"/docs/story/{STORY.md,SCENES.md,CRITIQUE.md,BLIND_GLOSSARY.md} "$DST/docs/feedback/FINDINGS.md"
       printf '\n# Short path: one scene, at most 30 s (./film check enforces it)\nSHORT=1\n' >> "$DST/film.conf"
     fi
@@ -425,29 +456,32 @@ EOF_H
       find "$DST/scripts" -name __pycache__ -type d -prune -exec rm -rf {} +
     fi
     ABS="$(cd "$DST" && pwd)"; SHOWDIR="$ABS"
-    case "$ABS" in "$HOME"/*) SHOWDIR="~${ABS#"$HOME"}" ;; esac
+    case "$ABS" in "$HOME"/*) SHOWDIR="~${ABS#"$HOME"}" ;; *) [ "$WIN" = 1 ] && SHOWDIR="$(cygpath -m "$ABS")" ;; esac
     edit() { local f="$1"; shift; sed -i.bak "$@" "$f" && rm -f "$f.bak"; }
     edit "$DST/film.conf" -e "s|^PROJECT_NAME=.*|PROJECT_NAME=\"$NAME\"|" -e "s|^PROJECT_DIR=.*|PROJECT_DIR=\"$SHOWDIR\"|" \
       -e "s|^FILM_LANGUAGE=.*|FILM_LANGUAGE=\"$FL\"|" -e "s|^DIRECTOR=.*|DIRECTOR=\"$DIR\"|" -e "s|^STYLE=.*|STYLE=\"$ST\"|"
     grep -rl "<FILM>" "$DST" --exclude-dir=co-director | while IFS= read -r f; do
       edit "$f" -e "s|~/repos/<FILM>|$SHOWDIR|g" -e "s|<FILM>|$NAME|g"; done
-    # Claude Code only finds agents and skills under .claude/: links to the copy inside the project
-    mkdir -p "$DST/.claude/agents" "$DST/.claude/skills"
-    for a in "$DST"/co-director/film-agents/film-*.md; do ln -s "../../co-director/film-agents/$(basename "$a")" "$DST/.claude/agents/"; done
-    for s in "$DST"/co-director/film-skills/*/; do ln -s "../../co-director/film-skills/$(basename "$s")" "$DST/.claude/skills/"; done
+    # agents and skills where Claude Code (.claude/) and Codex (.codex/, .agents/) look for them
+    (cd "$DST" && python3 -I co-director/tools/assistants.py >/dev/null) || { echo "Could not write the agents and skills (Python 3 missing? ./film doctor)" >&2; exit 1; }
     sed -e "s|<DATE>|$(date +%Y-%m-%d)|" "$DST/HANDOVER_START.md" > "$DST/HANDOVER.md" && rm -f "$DST/HANDOVER_START.md"
     VERSION=""; [ -e "$PKG/.git" ] && VERSION="$(git -C "$PKG" log -1 --format=%h 2>/dev/null)"   # only if the package is its own clone
     case "$PKG" in */plugins/cache/*) [ -n "$VERSION" ] || VERSION="$(basename "$PKG")" ;; esac   # installed as a plugin: the folder is named after the commit
     # inside another repository (all films in one): commit there, only this folder; a second .git inside it would hide the film from that repository
     INIT=1
     if [ ! -e "$DST/.git" ] && git -C "$DST" rev-parse --is-inside-work-tree >/dev/null 2>&1 && ! git -C "$DST" check-ignore -q "$DST"; then INIT=0; fi
-    (cd "$DST" && { [ "$INIT" = 0 ] || git init -q -b main; } && git add -A . && git commit -q -m "Film $NAME created from co-director${VERSION:+ $VERSION}" -- .) \
+    # "-- ." leaves out what was staged elsewhere in that repository, but on Windows it also forgets that film is executable: only if needed
+    ONLY=(); if [ "$INIT" = 0 ] && ! git -C "$DST" diff --cached --quiet 2>/dev/null; then ONLY=(-- .); fi
+    (cd "$DST" && { [ "$INIT" = 0 ] || git init -q -b main; } && git add -A . && git add --chmod=+x film "Start film.command" && git commit -q -m "Film $NAME created from co-director${VERSION:+ $VERSION}" ${ONLY[@]+"${ONLY[@]}"}) \
       || { echo "The folder is there, but the first git commit failed (see above; ./film doctor helps): $DST" >&2; exit 1; }
     [ "$INIT" = 1 ] || echo "Committed in the existing repository $(git -C "$DST" rev-parse --show-toplevel)"
     echo "Created: $DST (film language: $FL, style: $ST, co-director copied${VERSION:+ at $VERSION})"
     echo; echo "Checking that everything is installed:"; (cd "$DST" && FILM_ROOT="$DST" bash "$DST/film" doctor) || true
-    echo; echo "First comes the briefing (docs/BRIEFING.md): just tell Claude what you have in mind. Reference images help (references/)."
-    echo "Next: Claude app → Code tab → Local → open this folder (or: cd $SHOWDIR && claude). Start prompt: $SHOWDIR/README.md" ;;
+    echo; echo "First comes the briefing (docs/BRIEFING.md): just tell the assistant what you have in mind. Reference images help (references/)."
+    echo "Next: open this folder in the Claude app (Code tab, Local) or in the ChatGPT app (Codex). Start prompt: $SHOWDIR/README.md" ;;
+  assistants) run python3 -I "$MT/assistants.py" "$@" ;;
+  improve) python3 -I "$MT/improve.py" "$@" ;;
+  open) [ -e "${1:-}" ] || { echo "File not found: ${1:-}, e.g. ./film open renders/sheets/storyboard.png" >&2; exit 2; }; open_file "$1" ;;
   smoke)  BFLAGS=--factory-startup BS="$MT/blender_smoketest.py" QUEUE=1 blender_job smoke ;;
   wait)
     TO=170; NAME=""
@@ -503,7 +537,7 @@ BANNER
     # Is the tool of this film already running (default port)? Then just open the browser.
     URL="http://127.0.0.1:${REVIEW_PORT:-8765}/"
     if python3 -I -c 'import json,sys,urllib.request as u; d=json.load(u.build_opener(u.ProxyHandler({})).open(sys.argv[1]+"api/scan",timeout=2)); import os; sys.exit(d["default"]!=os.path.abspath(sys.argv[2]))' "$URL" "$SCENE_FRAMES_DIR" 2>/dev/null; then
-      echo "The review tool is already running: $URL"; command -v open >/dev/null && open "$URL?start"
+      echo "The review tool is already running: $URL"; open_file "$URL?start"
       [ -z "$QPID" ] && exit 0
       echo "Leave this window open while rendering. To stop: Ctrl+C or close the window."; wait "$QPID"
     else

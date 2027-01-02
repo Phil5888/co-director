@@ -1,7 +1,9 @@
 # Agents (`film-*`)
 
-Source of all film agents. One file per agent, in the format of a Claude Code subagent. A film's `.claude/agents/` only holds links:
-`ln -s ../../co-director/film-agents/film-<name>.md .claude/agents/`. Without subagent support: read the file and use its text as the prompt.
+Source of all film agents. One file per agent, in the format of a Claude Code subagent. `./film assistants` writes them into the
+film for both assistants: `.claude/agents/<name>.md` (Claude Code) and `.codex/agents/<name>.toml` (Codex). Run it after every change here.
+Codex gets name, description, effort (the word after the `·` in the `model:` line) and text; it has no `tools:` limit, so the text itself must say
+which files may be opened. Without subagent support: read the file and use its text as the prompt.
 Severity levels of the image and continuity critique: `../docs/CRITIQUE.md`.
 
 | Agent | Blind? | Job |
@@ -16,7 +18,7 @@ Pattern:
 ---
 name: film-<name>
 description: Only for animated film projects (Blender, ./film). <When to use it, in one sentence>
-model: sonnet            # opus | sonnet | haiku
+model: sonnet            # Sonnet · high      (opus | sonnet | haiku, then the effort)
 tools: Read, Grep, Glob  # blind agents: no file tools beyond what they are handed
 ---
 You are <role>. You know: <inputs>. You do not know: <what stays hidden>.

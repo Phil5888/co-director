@@ -1,7 +1,7 @@
 # Glossary in plain language / Glossar in Alltagssprache
 
-Claude uses these words and explains each one the first time it appears. The English words are the fixed terms of the process (no synonyms);
-the German column is what Claude says when the film language is German.
+The assistant uses these words and explains each one the first time it appears. The English words are the fixed terms of the process (no synonyms);
+the German column is what the assistant says when the film language is German.
 
 | English | Deutsch | Plain meaning | Erklärung |
 |---|---|---|---|
