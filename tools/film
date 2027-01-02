@@ -191,7 +191,7 @@ EOF_H
       else miss "Git does not know your name or email" "git config --global user.name \"Your Name\" && git config --global user.email \"you@example.org\""; fi
     else miss "Git" "$(tip "in the terminal: xcode-select --install" "winget install --id Git.Git -e")"; fi
     if command -v python3 >/dev/null && python3 -I -c 'pass' 2>/dev/null; then ok "$(python3 --version)"
-      python3 -I -c 'import PIL' 2>/dev/null && ok "Pillow (images and contact sheets)" || miss "Pillow (for contact sheets)" "$(tip "python3 -m pip install pillow" "py -m pip install pillow (or: python -m pip install pillow)")"
+      python3 -I -c 'import PIL' 2>/dev/null && ok "Pillow (images and contact sheets)" || miss "Pillow (for contact sheets)" "$(tip "python3 -m pip install pillow" "& \"$(cygpath -m "${FILM_PYTHON:-python}")\" -m pip install pillow")"
     else miss "Python 3" "$(tip "download from python.org" "winget install --id Python.Python.3.13 -e")"; fi
     command -v ffmpeg >/dev/null && ok "ffmpeg" || miss "ffmpeg (for videos and contact sheets)" "$(tip "first Homebrew (brew.sh), then: brew install ffmpeg" "winget install --id Gyan.FFmpeg -e")"
     AI=""; command -v claude >/dev/null && AI="Claude Code"; command -v codex >/dev/null && AI="${AI:+$AI, }Codex"
@@ -456,7 +456,7 @@ EOF_H
       find "$DST/scripts" -name __pycache__ -type d -prune -exec rm -rf {} +
     fi
     ABS="$(cd "$DST" && pwd)"; SHOWDIR="$ABS"
-    case "$ABS" in "$HOME"/*) SHOWDIR="~${ABS#"$HOME"}" ;; esac
+    case "$ABS" in "$HOME"/*) SHOWDIR="~${ABS#"$HOME"}" ;; *) [ "$WIN" = 1 ] && SHOWDIR="$(cygpath -m "$ABS")" ;; esac
     edit() { local f="$1"; shift; sed -i.bak "$@" "$f" && rm -f "$f.bak"; }
     edit "$DST/film.conf" -e "s|^PROJECT_NAME=.*|PROJECT_NAME=\"$NAME\"|" -e "s|^PROJECT_DIR=.*|PROJECT_DIR=\"$SHOWDIR\"|" \
       -e "s|^FILM_LANGUAGE=.*|FILM_LANGUAGE=\"$FL\"|" -e "s|^DIRECTOR=.*|DIRECTOR=\"$DIR\"|" -e "s|^STYLE=.*|STYLE=\"$ST\"|"

@@ -29,7 +29,7 @@ jobs:
       - name: Programs
         run: |
           choco install blender ffmpeg -y --no-progress | Select-Object -Last 5
-          python -m pip install -q pillow
+          py -m pip install -q pillow
           git config --global user.name test
           git config --global user.email test@example.org
       - name: Trial film (folder with a space)
