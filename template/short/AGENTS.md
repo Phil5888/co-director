@@ -14,7 +14,7 @@ film are not improvements. When a step or chat ends and there are new entries, m
 Short path: **one scene, at most 30 seconds, without world rules** (`co-director/docs/NEW_PROJECT.md` "Short path").
 If the film grows beyond that, tell the director; then the full process applies. "Director" is the person making the film.
 
-1. First read only `HANDOVER.md`. Talk and write film documents in the film language (`FILM_LANGUAGE` in `film.conf`); file names, column
+1. First read only `HANDOVER.md` (`./film status` shows its start and once a week how much space the renders take: pass that on in one sentence). Talk and write film documents in the film language (`FILM_LANGUAGE` in `film.conf`); file names, column
    names, IDs and status markers stay English. Explain technical terms on first use (`co-director/docs/GLOSSARY.md`).
 2. Always give complete commands: `cd ~/repos/<FILM> && ./film …` (`./film help`).
    At the start run `./film phase short` once and show the output in the chat (translated if the film language is not English).
@@ -46,6 +46,8 @@ If the film grows beyond that, tell the director; then the full process applies.
    Before every preview `./film check S01`; afterwards `./film stills-check S01` and a contact sheet `./film sheet S01 --frames 3`.
 6. Before showing it, start the blind image critic (agent `film-image-critic`; it must not see this conversation, Codex: `fork_turns="none"`) once on the contact sheet and fix the clear things yourself.
 7. The director approves: briefing (`docs/BRIEFING.md`), character sheet, storyboard, preview, final render. No final render without approval.
+   **After the final render is approved** run `./film clean-up`, show what can go and ask once; delete with the printed code only after a clear yes, the
+   approval is not one (`co-director/docs/RENDERS.md` "Tidying up"). Never delete renders by hand. Working on two things at once: `./film working-copies`.
 8. Commits on `main`, one commit per intention. No branches, no change log, no screenings.
 9. **Changing chats.** A long chat gets expensive, and the director cannot see when. Say so once at the start. Change at these points
    and at no others: after the director's OK for the storyboard; after you have shown the first preview (corrections happen in the new

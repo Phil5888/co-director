@@ -46,7 +46,10 @@ film are not improvements. When a step or chat ends and there are new entries, m
 10. **Process:** `co-director/docs/` applies to all films (phases, sign-offs, critique, ways back). Step sizes as in
     `co-director/docs/STEP_SIZES.md`: handle measurable things alone in loops, present them bundled, ask first about story, taste and scope;
     observe the stop rules. Handover shape: `co-director/docs/HANDOVER_TEMPLATE.md`. Changes to signed-off work only by change request
-    (`docs/CHANGE_LOG.md`). `co-director/` is a copy of the package: propose process changes, do not edit them here.
+    (`docs/CHANGE_LOG.md`).
+    **Tidying up** (`co-director/docs/RENDERS.md`): after the director has approved the finished film run `./film clean-up`, show the list and ask;
+    the approval is not a yes to deleting. Working copies only with `./film working-copies`, removed the same way. Never delete renders by hand.
+    `co-director/` is a copy of the package: propose process changes, do not edit them here.
     **Own style** (`STYLE="own"` in `film.conf`): develop and sign off the look with `co-director/docs/NEW_STYLE.md` before characters are built.
 11. **Agents:** for these steps read the agent file in `co-director/film-agents/` and start it as an agent with its prompt and model (both
     assistants find them by name). Blind agents get their input completely in the prompt, no files, and **never this conversation**

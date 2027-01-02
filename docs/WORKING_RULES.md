@@ -3,7 +3,7 @@
 For all films. What belongs to one film (state, lessons, measurements) is in the film repo: `HANDOVER.md`, `docs/LESSONS.md`, roadmap.
 
 ## Start of a session (the assistant)
-1. `./film status`. Tidy up merged branches (see "Branches").
+1. `./film status`. Tidy up merged branches (see "Branches"). If it shows the weekly look at the disk, pass it on in one sentence.
 2. Read `HANDOVER.md` (git-ignored, gets overwritten, shape: `HANDOVER_TEMPLATE.md`), confirm the state in one sentence, set and name model
    and effort from the roadmap.
 3. Read only the files listed for the step.
@@ -71,6 +71,7 @@ Merged branches are tidied up: locally the assistant deletes them after the merg
 start of a session also leftovers: `git branch --merged main | grep -v -E '^\*|^ *main$' | xargs git branch -d`.
 On the remote whoever pushes deletes them (name the command in the handover): `git push origin --delete feature/<name>`, then `git fetch --prune`.
 Unmerged branches stay and are listed in the handover.
+A second folder of the repository (working copy) is made and removed only with `./film working-copies` (`RENDERS.md` "Tidying up").
 
 ## Keep documents small
 Every file the assistant reads costs context. Target and maximum sizes (`./film docs-check` warns above 20 KB):

@@ -77,6 +77,7 @@ The rules behind it: `STEP_SIZES.md` and `NEW_PROJECT.md`. When something change
 **You:** choose key sounds and music, listen block by block and comment on time ranges.
 **Listen:** `cd ~/repos/<FILM> && ./film start`; "Listen to sounds" at the top right, key T toggles the sound.
 **Options:** titles and credits, music yes or no. From now on the picture only changes through a change request.
+**After your approval:** the assistant shows what takes up space and can go, and asks. Without your yes nothing is deleted.
 
 ## revision · Revision after feedback
 **You:** hand in feedback, also as a photo or voice note in `human_input/`.
@@ -85,7 +86,7 @@ The rules behind it: `STEP_SIZES.md` and `NEW_PROJECT.md`. When something change
 **Options:** as many rounds as you like until you set picture lock.
 
 ## short · Short path (one scene, at most 30 s)
-**You approve:** briefing, characters (if any), storyboard, preview, final render.
+**You approve:** briefing, characters (if any), storyboard, preview, final render. After that the assistant asks whether the single frames may be deleted.
 **The assistant:** builds and checks alone in between. You do not need to program or operate Blender.
 **Rendering:** the assistant renders itself and tells you beforehand; on request through the queue ("Start film.command").
 **Watch and comment:** `cd ~/repos/<FILM> && ./film start`
