@@ -1,7 +1,7 @@
 # Checks the tools on Linux, macOS and Windows; on Windows also with a real Blender (Cycles, because the test computer has no graphics card).
 name: check
 on:
-  push: { branches: [main, claude/project-thread-c9vldi] }
+  push: { branches: [main] }
   pull_request:
   workflow_dispatch:
 permissions: { contents: read }
@@ -63,7 +63,7 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           ./film storyboard
           if ($LASTEXITCODE) { exit 1 }
-          ./film smoke
+          ./film stills S00 --shots S00-02 --queue      # not ./film smoke: that needs a graphics card
           ./film queue --once
           ./film result
           if ((Get-Content jobs/done/*.status) -notmatch '^0 ') { Get-Content jobs/done/*.log; exit 1 }
