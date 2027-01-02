@@ -5,6 +5,8 @@ Claude Code loads `CLAUDE.md` (which only points here), Codex loads this file.
 
 1. **Everything in the package is English.** Film documents follow `FILM_LANGUAGE` of the film; file names, column names, IDs, status
    markers and tool messages stay English.
+   One exception: `README_GER.md`, the German version of `README.md`. **Change both in the same commit.** It also holds the step-by-step guide
+   for own drawings with ChatGPT on Windows, which has no English counterpart; keep that in step with `docs/INSTALLATION.md` and `docs/NEW_STYLE.md`.
 2. **General only.** Nothing about one particular film, no names of people, no private paths.
 3. **Process and style stay apart.** `docs/`, `tools/`, `template/` are style-free; anything style-bound goes into `styles/<name>/`.
    **Plugin and film stay apart.** `.claude-plugin/` and `skills/` are what the plugin installs, in Claude and in Codex (loaded in every session of the user,
