@@ -11,6 +11,9 @@ time: right-click → "Open". A second double-click only opens the browser.
 
 Without double-click, in the terminal: `cd ~/repos/<FILM> && ./film start` (both), or separately in two windows `./film queue` and `./film review`.
 
+**Several films at once:** `cd ~/repos/co-director && ./film review-all ~/repos/my_films` shows every film below the folders on one page (give
+several folders if you like). See "All films on one page" below.
+
 **For every scene:**
 1. Click the scene on the left, play it (space bar), step through single frames with ← →.
 2. Click into the picture where something is wrong, write, Enter. One comment per point.
@@ -173,6 +176,19 @@ So that the director sees that a scene is being worked on (instead of "video mis
 The message says in one sentence what is happening. The page shows purple "✎ being fixed" on the scene, the message on top and on the right with
 the start time, and refreshes every 3 s. Variants (`S03_fog`) show the marker of the scene. A marker not renewed for 3 h counts as stale.
 `./film comments S03` reports an active marker first: if another session is already working on the scene, change nothing and report it.
+
+## All films on one page
+`./film review-all FOLDER…` works from the package folder and from any film. The page is the same, only the tree differs:
+- **One entry per film**, the film with the newest video on top. A film is a folder with `final/` (finished videos) and/or `renders/`, also below
+  `project/` or `project-<variant>/`. The entry opens the finished videos; the film's other folders hang below it.
+- The same film in several folders (git worktrees) is **one** entry; identical copies of the finished videos are shown once.
+- Page ↓ after the last video of a film goes on to the next film. Finished videos play with their own sound (key T).
+- **Comments stay with the film:** in `_review/` beside the video, e.g. `final/_review/<video>.json`, with a picture of the commented frame (if ffmpeg is installed).
+- The tab "Jobs" lists the jobs of all films. "Being fixed" markers are only shown in the review of a single film.
+
+**For the session that fixes the film** (`./film comments` reads only `renders/`, so finished videos need this command):
+`cd ~/repos/co-director && ./film comments-all ~/repos/my_films --film <FILM>`, afterwards the same with `--implemented ID --answer "…"`
+(also `--waiting`, `--done`, `--open`). Overwrite the finished video under the same name; then the comment turns to "check".
 
 ## What the page shows
 - **A tree of all files** on the left: the film's `renders/` folder with every subfolder and file (layout: `RENDERS.md`). The arrow opens or
