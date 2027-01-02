@@ -49,6 +49,7 @@ For **one scene, at most 30 seconds, without world rules** (advert, greeting, te
 | 4 Storyboard | sheet with one rough picture per shot (below) | director |
 | 5 Build (step by step, or in one go with `/goal`, below) | `s01.py` → `check` → stills → preview → contact sheet → one blind image critic | director (preview) |
 | 6 Final render | `./film final S01`, `./film assemble S01` | director |
+| 7 Tidy up | `./film clean-up` shows what can go; deleted only after a yes of its own (`RENDERS.md` "Tidying up") | director |
 
 Chats change at fixed points only (storyboard OK, first preview, every second correction round at any step, the director stops): rule in the film's
 `AGENTS.md`.
@@ -138,7 +139,7 @@ The storyboard checks framing, arrangement and mood. Movement and timing are che
 | **P5 Pilot scene** | one scene complete, engine measurement, style choice, `docs/tech/SCENE_BUILDING.md` | director approves the final render of the scene | – |
 | **P6 Detail per block** | details only where the camera looks; animation per scene | per block: `check` → stills → preview → image critique → director | `film-block`, `film-image-critic`, `film-continuity-checker` |
 | **P7 Final render and picture lock** | all shots, assembled → **screening 3** → zero or more revision rounds (`REVISION.md`) | director: **picture lock** | as in revision |
-| **P8 Sound, edit, titles** | effects, music, mix, titles, credits; a sound review may only change sound and edit (`SOUND.md`) | director | – |
+| **P8 Sound, edit, titles** | effects, music, mix, titles, credits; a sound review may only change sound and edit (`SOUND.md`) | director; afterwards the question about tidying up (`RENDERS.md`) | – |
 
 "Grilling": the assistant interviews the director, one question at a time, until the plan has no open ends.
 

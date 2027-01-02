@@ -22,6 +22,9 @@ jobs:
           ./film new-project "$RUNNER_TEMP/my films/trial" --short --lang en
           cd "$RUNNER_TEMP/my films/trial"
           ./film help > /dev/null && ./film assistants --check && test -z "$(git status --short)"
+          ./film clean-up && ./film disk-all .. && ./film working-copies --add second
+          code="$(./film working-copies --remove second | sed -n 's/.*--delete \([0-9a-f]*\)$/\1/p')"
+          ./film working-copies --remove second --delete "$code" && test ! -e ../trial-work/second
   windows:
     runs-on: windows-latest
     defaults: { run: { shell: powershell } }      # Windows PowerShell 5, as on a normal PC
@@ -87,6 +90,26 @@ jobs:
           ./film correction-start S00 "test"
           ./film corrections
           if ($LASTEXITCODE) { exit 1 }
+      - name: Tidying up
+        if: ${{ !cancelled() }}
+        run: |
+          cd "$env:RUNNER_TEMP/my films/trial"
+          git add -A; git commit -qm "trial"      # film.conf was changed above
+          mkdir renders/final/S00 -Force | Out-Null
+          ffmpeg -v error -f lavfi -i testsrc=s=320x180:r=24:d=1 renders/final/S00/%04d.png
+          ffmpeg -v error -framerate 24 -i renders/final/S00/%04d.png -pix_fmt yuv420p renders/final/S00.mp4
+          Remove-Item jobs/.alive, renders/.running/* -ErrorAction SilentlyContinue
+          $out = ./film clean-up | Out-String
+          $out
+          if ($out -notmatch '--delete ([0-9a-f]{8})') { exit 1 }
+          ./film clean-up --delete $Matches[1]
+          if ($LASTEXITCODE -or (Test-Path renders/final/S00/0001.png) -or !(Test-Path renders/final/S00.mp4)) { exit 1 }
+          ./film working-copies --add second
+          $out = ./film working-copies --remove second | Out-String
+          $out
+          if ($out -notmatch '--delete ([0-9a-f]{8})') { exit 1 }
+          ./film working-copies --remove second --delete $Matches[1]
+          if ($LASTEXITCODE -or (Test-Path ../trial-work/second)) { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: windows-pictures, path: "${{ runner.temp }}/my films/trial/renders/**/*.png", if-no-files-found: ignore }

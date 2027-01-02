@@ -49,6 +49,10 @@ set -- ${ARGS[@]+"${ARGS[@]}"}
 CMD="${1:-help}"; shift || true
 
 SHOW="${PROJECT_DIR:-$ROOT}"   # path for copyable output (on your computer), independent of where ./film runs
+case "$ROOT/" in *-work/*/*)   # working copy <repository>-work/<name>/…: PROJECT_DIR names the main folder
+  w="${ROOT#*-work/}"; rel="${w#"${w%%/*}"}"; base="${SHOW%"$rel"}"
+  case "$ROOT" in *"/$(basename "$base")-work/$w") SHOW="$base-work/$w" ;; esac ;;
+esac
 [ "$WIN" = 1 ] && SHOW="$(cygpath -m "$ROOT")"   # PROJECT_DIR may be the path on somebody else's Mac
 run() { echo "+ cd $SHOW && $*"; "$@"; }
 
@@ -110,7 +114,7 @@ need() { [ -n "${1:-}" ] || { echo "Scene missing, e.g. ./film $CMD S01" >&2; ex
 need_film() { [ "$IN_PKG" = 0 ] || { echo "./film $CMD works inside a film folder. Create one with: ./film new-project ~/repos/my_first_film --short" >&2; exit 2; }; }
 export_shots() { [ -z "${SHOTS_EXPORT:-}" ] || run python3 -I "$SHOTS_EXPORT" "$SHOTS_CSV"; }
 
-case "$CMD" in help|-h|--help|doctor|new-project|review-all|comments-all) ;; *) need_film ;; esac
+case "$CMD" in help|-h|--help|doctor|new-project|review-all|comments-all|disk-all) ;; *) need_film ;; esac
 
 case "$CMD" in
   help|-h|--help)
@@ -139,6 +143,10 @@ case "$CMD" in
 ./film compare OLD NEW                Before/after for the image critic: two sheets (A/B swapped) and a key → renders/sheets/compare_*
 ./film color-script                   Color script: key shot per scene with color strip, brightness, warmth → renders/sheets/color_script.png
 ./film review [FOLDER] [--port N]     Watch the film in the browser: tree of all files in renders/, comments on the picture, tab Jobs (what is running)
+./film clean-up [--previews] [--blends]  What can be deleted once the director has approved the finished film; deletes only with --delete CODE
+./film disk-all FOLDER…               Size of all films below the folders and what can go; deletes nothing
+./film working-copies [--add NAME]    List the working copies (git worktrees), or make one in <repository>-work/NAME;
+                                      --remove NAME: first rescues what exists only there, deletes only with --delete CODE
 ./film review-all FOLDER…              Watch and comment all films below the folders on one page (finished videos and renders), no switching of folders
 ./film comments-all FOLDER… [--film NAME]  Open comments of all these films; also --all, --json and --implemented|--waiting|--done|--open ID [--answer TEXT]
 ./film comments [SCENE…] [--all]      Read open review comments; --json for all fields
@@ -211,7 +219,8 @@ EOF_H
     exit $bad ;;
   status)
     run git status --short; run git branch --show-current; run git log --oneline -5
-    if [ -f HANDOVER.md ]; then echo "--- HANDOVER.md (start)"; sed -n '1,25p' HANDOVER.md; else echo "(HANDOVER.md not found)"; fi ;;
+    if [ -f HANDOVER.md ]; then echo "--- HANDOVER.md (start)"; sed -n '1,25p' HANDOVER.md; else echo "(HANDOVER.md not found)"; fi
+    python3 -I "$MT/cleanup.py" reminder "$ROOT" ;;
   check)
     # Quiet: on success only warning lines and the last line, on failure the last 40 lines. With --verbose everything.
     need "${1:-}"; S="$1"; V="${2:-}"; rc=0
@@ -479,6 +488,11 @@ EOF_H
     echo; echo "Checking that everything is installed:"; (cd "$DST" && FILM_ROOT="$DST" bash "$DST/film" doctor) || true
     echo; echo "First comes the briefing (docs/BRIEFING.md): just tell the assistant what you have in mind. Reference images help (references/)."
     echo "Next: open this folder in the Claude app (Code tab, Local) or in the ChatGPT app (Codex). Start prompt: $SHOWDIR/README.md" ;;
+  clean-up) python3 -I "$MT/cleanup.py" film "$ROOT" "$@" ;;
+  working-copies) python3 -I "$MT/cleanup.py" copies "$ROOT" "$@" ;;
+  disk-all)   # relative folders count from where the command was called; works in the package folder too
+    [ -n "${1:-}" ] || { echo "Folder missing, e.g. ./film disk-all ~/repos/my_films" >&2; exit 2; }
+    cd "$CALLER" || exit 1; python3 -I "$PKG/tools/cleanup.py" all "$@" ;;
   assistants) run python3 -I "$MT/assistants.py" "$@" ;;
   improve) python3 -I "$MT/improve.py" "$@" ;;
   open) [ -e "${1:-}" ] || { echo "File not found: ${1:-}, e.g. ./film open renders/sheets/storyboard.png" >&2; exit 2; }; open_file "$1" ;;
