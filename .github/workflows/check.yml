@@ -47,8 +47,9 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           if (git status --short) { git status; exit 1 }
           if ((git ls-files -s film) -notmatch '^100755') { 'film is not executable in git'; exit 1 }
-          ./film improve "Test ä ö ü: $env:USERPROFILE/x" --idea --step installation
-          if ((Get-Content docs/IMPROVEMENTS.md -Encoding UTF8 -Raw) -notmatch 'Test ä ö ü: ~/x') { Get-Content docs/IMPROVEMENTS.md; exit 1 }
+          $umlaut = [string][char]0xE4      # PowerShell 5 would misread it in this file
+          ./film improve "Folder $umlaut is $env:USERPROFILE/x" --idea --step installation
+          if ((Get-Content docs/IMPROVEMENTS.md -Encoding UTF8 -Raw) -notmatch "Folder $umlaut is ~/x") { Get-Content docs/IMPROVEMENTS.md; exit 1 }
           (Get-Content film.conf) -replace '^ENGINE=.*','ENGINE="cycles"' | Set-Content film.conf
       - name: Stills, sheet, queue
         if: ${{ !cancelled() }}
