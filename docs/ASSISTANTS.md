@@ -17,13 +17,24 @@ that works with files and commands on the computer (ChatGPT desktop app, or `cod
 | Cannot switch model or effort yourself | ask the director | ask the director (model menu at the input field) |
 | Works without asking, for `/goal` and "Unattended mode" | permission mode **Auto** | permission **Approve for me** |
 | `/goal` | yes | yes, same command; not tried with this process |
-| Coordinator project, threads (`CLAUDE_PROJECT.md`) | yes | no: one new chat per step in the film folder, "Read HANDOVER.md and carry on." |
+| Coordinator project, threads (`CLAUDE_PROJECT.md`) | yes | no ready-made coordinator: one chat per step in the film folder ("Short chats" below) |
+| How full is the chat | `/context` | `/status` |
 | Blender MCP (optional) | connector or `.mcp.json` | Settings → MCP servers, or `codex mcp add` |
 | The sandbox | asks for permission per command | commands may write only in the film folder and have no internet. Creating a film, `git commit`, installing, `./film style fetch` and possibly Blender itself need approval: ask for it, do not work around it |
 
 `./film assistants` writes the agents and skills of `co-director/` into the folders of both assistants (run it after `co-director/` was
 renewed); `./film assistants --check` only compares. Never edit the written files. A film from before this page that has only a `CLAUDE.md`:
 the command moves its rules to `AGENTS.md`. Agents and skills of your own (other names) are left alone.
+
+## Short chats
+Every step reads the whole chat again, so long chats cost most, with either assistant. Everything the next chat needs is in `HANDOVER.md` and git,
+never only in the chat. When to change: the film's `AGENTS.md`. How:
+- **By hand (always works):** the director opens a new chat in the same folder (Codex: `/new`) and sends "Read HANDOVER.md and carry on."
+- **Started by the assistant:** in some versions of the ChatGPT app a chat has tools to create other chats (not tried with this process). If you have
+  them, offer it, and after the director's yes create **one** chat in the same folder (no worktree: renders and `HANDOVER.md` are not in git)
+  with exactly that sentence, tell them its name, and do nothing more in the old chat. Otherwise by hand.
+- Do not build a coordinator out of a normal chat that oversees others and reads their results: it gets long itself.
+- `/compact` only shortens a chat with a summary that may lose details. A new chat with a good handover is better.
 
 ## Both on one film
 They may take turns, also on different computers, because everything they need is in the film folder and in git: rules, story, scenes, scripts.

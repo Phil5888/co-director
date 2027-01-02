@@ -48,11 +48,14 @@ If the film grows beyond that, tell the director; then the full process applies.
 7. The director approves: briefing (`docs/BRIEFING.md`), character sheet, storyboard, preview, final render. No final render without approval.
 8. Commits on `main`, one commit per intention. No branches, no change log, no screenings.
 9. **Changing chats.** A long chat gets expensive, and the director cannot see when. Say so once at the start. Change at these points
-   and at no others: after the director's OK for the storyboard; after you have shown the first preview (corrections happen in the new
-   chat); after every second correction round at any step (the director asks for changes and you show the result again); and whenever
+   and at no others: with an own style (`STYLE="own"`) after the OK for the briefing and again after the sign-off of the style; after the
+   director's OK for the storyboard; after you have shown the first preview (corrections happen in the new
+   chat); after every second correction round at any step (the director asks for changes and you show the result again);
+   when the chat was compacted (shortened automatically), as soon as the current item is finished; and whenever
    the director wants to stop (e.g. "We stop here, I need to sleep"; then start nothing new).
    To change: commit what is finished, write `HANDOVER.md` anew (never append; the next step first), and end your message by asking them
    to start a new session in this folder and write "Read HANDOVER.md and carry on." (in the film language;
+   if you can start new chats in this folder yourself, offer to do it with that sentence, `co-director/docs/ASSISTANTS.md` "Short chats";
    after the storyboard, if they chose `/goal`: the complete `/goal` command instead). Also write `HANDOVER.md`
    anew when the film is done.
    **Always say in one short sentence why this chat ends here:** efficiency. Every step reads the whole chat again, so a new chat costs
