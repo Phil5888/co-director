@@ -1,3 +1,5 @@
+**Deutsch:** [Diese Seite auf Deutsch lesen](README_GER.md)
+
 # co-director
 
 Your own short animated film with Blender and Claude.
