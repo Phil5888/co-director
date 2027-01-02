@@ -470,7 +470,9 @@ EOF_H
     # inside another repository (all films in one): commit there, only this folder; a second .git inside it would hide the film from that repository
     INIT=1
     if [ ! -e "$DST/.git" ] && git -C "$DST" rev-parse --is-inside-work-tree >/dev/null 2>&1 && ! git -C "$DST" check-ignore -q "$DST"; then INIT=0; fi
-    (cd "$DST" && { [ "$INIT" = 0 ] || git init -q -b main; } && git add -A . && git add --chmod=+x film "Start film.command" && git commit -q -m "Film $NAME created from co-director${VERSION:+ $VERSION}" -- .) \
+    # "-- ." leaves out what was staged elsewhere in that repository, but on Windows it also forgets that film is executable: only if needed
+    ONLY=(); if [ "$INIT" = 0 ] && ! git -C "$DST" diff --cached --quiet 2>/dev/null; then ONLY=(-- .); fi
+    (cd "$DST" && { [ "$INIT" = 0 ] || git init -q -b main; } && git add -A . && git add --chmod=+x film "Start film.command" && git commit -q -m "Film $NAME created from co-director${VERSION:+ $VERSION}" ${ONLY[@]+"${ONLY[@]}"}) \
       || { echo "The folder is there, but the first git commit failed (see above; ./film doctor helps): $DST" >&2; exit 1; }
     [ "$INIT" = 1 ] || echo "Committed in the existing repository $(git -C "$DST" rev-parse --show-toplevel)"
     echo "Created: $DST (film language: $FL, style: $ST, co-director copied${VERSION:+ at $VERSION})"

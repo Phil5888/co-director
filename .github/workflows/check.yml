@@ -46,11 +46,12 @@ jobs:
           ./film assistants --check
           if ($LASTEXITCODE) { exit 1 }
           if (git status --short) { git status; exit 1 }
+          if ((git ls-files -s film) -notmatch '^100755') { 'film is not executable in git'; exit 1 }
           ./film improve "Test ä ö ü: $env:USERPROFILE/x" --idea --step installation
           if ((Get-Content docs/IMPROVEMENTS.md -Encoding UTF8 -Raw) -notmatch 'Test ä ö ü: ~/x') { Get-Content docs/IMPROVEMENTS.md; exit 1 }
-          git ls-files -s film
           (Get-Content film.conf) -replace '^ENGINE=.*','ENGINE="cycles"' | Set-Content film.conf
       - name: Stills, sheet, queue
+        if: ${{ !cancelled() }}
         run: |
           cd "$env:RUNNER_TEMP/my films/trial"
           ./film check S00
@@ -67,6 +68,7 @@ jobs:
           if ((Get-Content jobs/done/*.status) -notmatch '^0 ') { Get-Content jobs/done/*.log; exit 1 }
           ./film running
       - name: Preview frames and review tool
+        if: ${{ !cancelled() }}
         run: |
           cd "$env:RUNNER_TEMP/my films/trial"
           mkdir renders/final_preview -Force | Out-Null
