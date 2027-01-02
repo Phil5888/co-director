@@ -409,7 +409,7 @@ EOF_H
       *) Z="$1"; shift ;;
     esac; done
     [ -n "$Z" ] || { echo "Target folder missing, e.g. ./film new-project ~/repos/my_first_film --short" >&2; exit 2; }
-    DST="${Z/#\~/$HOME}"; DST="${DST%/}"; case "$DST" in /*) ;; *) DST="$CALLER/$DST" ;; esac
+    DST="${Z/#\~/$HOME}"; [ "$WIN" = 1 ] && DST="$(cygpath -u "$DST")"; DST="${DST%/}"; case "$DST" in /*) ;; *) DST="$CALLER/$DST" ;; esac
     [ -d "$DST" ] && DST="$(cd "$DST" && pwd)"   # so that "." gets its real folder name
     case "$(basename "$DST")" in *[!A-Za-z0-9._-]*|.*|"") echo "Folder name may only contain letters, digits, dot, dash and underscore: $(basename "$DST")" >&2; exit 2 ;; esac
     NAME="${NAME:-$(basename "$DST")}"

@@ -22,6 +22,8 @@ jobs:
             codex sandbox -- powershell -Command "./film assistants --check; 'x' > probe.txt; Test-Path probe.txt"
             Write-Host "exit $LASTEXITCODE"
           }
+        continue-on-error: true
+      - run: |
           winget show --id BlenderFoundation.Blender -e --accept-source-agreements | Select-Object -First 4
           winget search BlenderFoundation --accept-source-agreements
           winget show --id Gyan.FFmpeg -e | Select-Object -First 4
