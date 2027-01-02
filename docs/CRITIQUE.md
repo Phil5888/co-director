@@ -24,7 +24,7 @@ Its counterpart is the **rule checker**, which knows everything and looks for co
 Levels: critical (−25), high (−15), medium (−8), low (−3); what they mean is defined in each agent file.
 Per scene: points = 100 − deductions. **Block** from one critical finding, **Hold** from one high finding or below 70 points, otherwise **Pass**.
 
-| Verdict | What Claude does |
+| Verdict | What the assistant does |
 |---|---|
 | Block | stop (stop rule 4); after the allowed fix round do not present it as finished |
 | Hold | fix critical and high in the one fix round, present the rest with a proposal |
@@ -34,7 +34,7 @@ The verdict is a hint, sign-off stays with the director. Compare points only bet
 Story and rule critique keep high/medium/low.
 
 ## Before/after comparison
-Only for sign-off sheets. A reviewer is influenced by the order, so Claude asks twice.
+Only for sign-off sheets. A reviewer is influenced by the order, so the assistant asks twice.
 1. Copy the old pictures into their own folder **before** rendering the new ones. Both folders need the same file names (`S03-02.png`).
 2. `cd ~/repos/<FILM> && ./film compare OLD_DIR NEW_DIR` → `renders/sheets/compare_run1*.png`, `…_run2*.png` (A and B swapped)
    and `compare_key.txt`.

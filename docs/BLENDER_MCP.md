@@ -1,7 +1,7 @@
 # Working with the Blender MCP
 
 For all films. `<FILM>` is the absolute path of the film repo on your computer. Helper: `tools/mcp_run.py`.
-The Blender MCP is the official server from Blender Lab (add-on in Blender, MCP server for Claude); it is optional: without it everything runs
+The Blender MCP is the official server from Blender Lab (add-on in Blender, MCP server for the assistant, Claude or Codex); it is optional: without it everything runs
 through `./film`.
 
 ## Two ways into Blender, clearly separated
@@ -18,7 +18,7 @@ the chat: a direct call can hang unnoticed (`LOOP.md` "Work in the background").
 - The `.py` files in `scripts/` are the **single source of truth**. The scene in Blender is a disposable preview.
 - Every change that should stay goes into the matching `.py` file; then rebuild. Never change only the scene.
 - Save no `.blend` and write nothing to `renders/`, unless the director asks for it explicitly.
-- **Throwaway Blender:** the director keeps a separate Blender window without unsaved work open for the MCP. Claude may clear the scene in it
+- **Throwaway Blender:** the director keeps a separate Blender window without unsaved work open for the MCP. The assistant may clear the scene in it
   at any time (`reset_scene()` in the build scripts) without asking.
 
 ## Building in the running UI

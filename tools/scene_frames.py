@@ -27,7 +27,7 @@ def main():
     a = ap.parse_args()
     if not os.path.isfile(a.video):
         sys.exit(f"Video missing: {a.video}")
-    with open(a.shots) as f:
+    with open(a.shots, encoding="utf-8") as f:
         rows = [r for r in csv.DictReader(f) if r["scene"] == a.scene]
     if not rows:
         sys.exit(f"no shots for {a.scene} in {a.shots}")
@@ -50,7 +50,7 @@ def main():
         except OSError:
             shutil.copy2(a.video, os.path.join(tmp, base))
         rev = subprocess.run(["git", "log", "-1", "--format=%h %s"], capture_output=True, text=True).stdout.strip()
-        with open(os.path.join(tmp, "INFO.txt"), "w") as f:
+        with open(os.path.join(tmp, "INFO.txt"), "w", encoding="utf-8") as f:
             f.write(f"Scene {a.scene}, tag {a.tag or '-'}\nSource {a.video}\nGit {rev}\nCreated {datetime.datetime.now():%Y-%m-%d %H:%M}\n"
                     f"Frames {len(frames)} ({a.fps:g} fps), name: <shot>_+<second within the shot>s_f<scene frame>.jpg\n")
         if os.path.isdir(dest):

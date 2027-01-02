@@ -9,7 +9,7 @@ language (`FILM_LANGUAGE` in `film.conf`).
 
 ## 0. Preconditions
 - `./film status`; feature branch.
-- If Claude cannot start Blender itself, `./film queue` must be running on the director's computer; Blender MCP connected for building.
+- If the assistant cannot start Blender itself, `./film queue` must be running on the director's computer; Blender MCP connected for building.
 
 ## 1. Data per scene
 1. Cameras as data in the scene module (`SHOTS`), duration per scene = shot list.
@@ -46,6 +46,7 @@ language (`FILM_LANGUAGE` in `film.conf`).
 - **Animation needs 3–5 pictures per shot** (a→e); a middle picture does not show whether a wave or head turn can be read. Before the first
   preview render stills at 3 moments per shot (cheap) instead of several preview rounds. All previews of a block under **one** tag.
 - Check shine and brightness per character in the final picture (mean per shot from `stills-check`; outliers first).
+- Start agents without this conversation (Codex: `fork_turns="none"`), otherwise the blind ones are not blind.
 - `film-image-critic` (blind, only the sheet with IDs, framing, duration) **only on the first sheet of the block**.
   `film-continuity-checker` **not per block** but once per phase over the whole film.
   Both get the list "known/parked" from `HANDOVER.md`/`CRITIQUE.md` in their task and report only new things. If the agent types are not

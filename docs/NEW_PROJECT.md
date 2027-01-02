@@ -12,22 +12,22 @@ Options: `--short` (short path, below), `--lang de` (film language; without it y
 `papercut`, `felt`, `anime1`, `anime2`, `watercolor` (`styles/README.md`) or `own` (no kit, you build the style per film), `--director NAME` (how you want to be addressed),
 `--name NAME` (film name, default the folder name).
 
-With the Claude plugin, the skill `/co-director:new-film` runs this command for you (`README.md`). The target may be an empty folder.
+With the plugin, the skill `new-film` runs this command for you (`README.md`). The target may be an empty folder.
 
 `new-project` copies `template/` and the package (without the plugin's own files) into `<FILM>/co-director/`, adds the wrapper `./film` and makes the first commit.
 **Several films in one repository:** if the target lies inside an existing git repository, no new one is created; the film is committed there, and only
-its folder. Example: `./film new-project ~/repos/my-films/rain/project --name rain --short`. Open the film folder itself in Claude, not the whole repository.
+its folder. Example: `./film new-project ~/repos/my-films/rain/project --name rain --short`. Open the film folder itself in the app, not the whole repository.
 The template contains empty skeletons: `docs/CHANGE_LOG.md`, `docs/feedback/FINDINGS.md`, `docs/story/CRITIQUE.md`, `docs/story/STORY.md`
-with sections for W/M; `.gitignore` excludes `human_input/`. Agents and skills (`film-*`, folders `film-agents/` and `film-skills/`) come with `co-director/` and are linked under `.claude/`.
+with sections for W/M; `.gitignore` excludes `human_input/`. Agents and skills (`film-*`, folders `film-agents/` and `film-skills/`) come with `co-director/` and are written for both assistants by `./film assistants` (`ASSISTANTS.md`).
 It also brings the build script (`scripts/scenes/final/build.py`), an example scene `s00.py`, with the voxel style the voxel kit
 (`scripts/voxelkit/`), and a first `HANDOVER.md`; at the end `./film doctor` runs.
-Then a trial run `./film stills S00`, set `BACKUP_DIR` in `film.conf`, a private remote, and optionally a claude.ai project with a coordinator
+Then a trial run `./film stills S00`, set `BACKUP_DIR` in `film.conf`, a private remote, and optionally (Claude only) a claude.ai project with a coordinator
 (`docs/CLAUDE_PROJECT.md`): the coordinator plans and starts one thread per step with access to the film folder; the thread builds, reports
 and overwrites `HANDOVER.md`.
 
 ## Film language and director
 `film.conf` holds `FILM_LANGUAGE` (e.g. `en`, `de`) and `DIRECTOR` (how the person wants to be addressed; may stay empty).
-Claude talks and writes film documents in the film language; agents get the language in their task. File names, table column names, IDs,
+The assistant talks and writes film documents in the film language; agents get the language in their task. File names, table column names, IDs,
 status markers (`[open]`, `[proposed]`, `[fixed]`) and verdict words stay English. The docs in `co-director/` call this person **the director**.
 Terms in plain language (English and German): `GLOSSARY.md`.
 
@@ -51,13 +51,13 @@ For **one scene, at most 30 seconds, without world rules** (advert, greeting, te
 | 6 Final render | `./film final S01`, `./film assemble S01` | director |
 
 Chats change at fixed points only (storyboard OK, first preview, every second correction round at any step, the director stops): rule in the film's
-`CLAUDE.md`.
+`AGENTS.md`.
 
 Dropped: story with W/M, screenings, change log, roadmap, blocks, branches (commits on `main`).
 
 ### Character sheet in the short path
 If there are characters, the director sees them after the briefing and **before** shots and storyboard.
-1. Claude builds them in `scripts/scenes/final/characters.py`, one build function per character (where the style kit has `figure()`,
+1. The assistant builds them in `scripts/scenes/final/characters.py`, one build function per character (where the style kit has `figure()`,
    start from it or a copy of it, so that joints, expressions and walk are there), with `SHOTS` (one entry per picture, ID
    `FIG-<name>`, for variants `FIG-<name>-a` and `-b`, `dur` 1.0) and `build()`, which places the characters at least 5 m apart so that none
    shows in another's picture. The whole figure from slightly in front and to the side, face recognisable, bright calm background.
@@ -71,12 +71,13 @@ If there are characters, the director sees them after the briefing and **before*
 
 ### Step by step or in one go (`/goal`)
 After the OK for the storyboard the director chooses how the film is built up to the first preview. **Not yet tried on a real film:** say so.
-`/goal` is a command of Claude Code (<https://code.claude.com/docs/en/goal>): Claude keeps working until a stated condition is met, and
+`/goal` is a command of Claude Code (<https://code.claude.com/docs/en/goal>) and of Codex
+(<https://learn.chatgpt.com/docs/long-running-work>); what follows describes Claude Code: the assistant keeps working until a stated condition is met, and
 after each turn a small second model reads the chat and decides whether it is.
 
 | | Step by step (as before, default) | In one go with `/goal` |
 |---|---|---|
-| For | the director can steer early; a wrong turn is noticed sooner | no "carry on" needed, the director can go away; Claude does not stop too early |
+| For | the director can steer early; a wrong turn is noticed sooner | no "carry on" needed, the director can go away; the assistant does not stop too early |
 | Against | the director has to be there and answer | the checking model reads only the chat and **sees no pictures**: it notices a missing render, not odd eyes; early mistakes get built upon, and that costs tokens |
 
 Both end at the same point: the first preview, which the director looks at. Everything before it (briefing, characters, shots, storyboard) is
@@ -85,29 +86,29 @@ signed off already, and the final render still needs the director's OK. Never se
 1. **Ask once**, right after the OK for the storyboard, with the points above in two or three plain sentences. No answer or unsure: step by step.
 2. **Before the chat ends**, for both ways: storyboard kept as `docs/story/STORYBOARD.png`, commit, `HANDOVER.md` with the chosen way.
 3. **With `/goal`** tell the director, instead of "Read HANDOVER.md and carry on.": start a new session in this folder, set the permission
-   mode to **Auto** at the input field (otherwise Claude stops at every permission question), keep the computer awake and the app open, and
+   mode to **Auto** (Codex: **Approve for me**) at the input field (otherwise the assistant stops at every permission question), keep the computer awake and the app open, and
    send the command below as the first message. Only the director can send it; give it complete, as one block to copy. Its text may be in the
    film language; commands and paths stay.
 4. **Stay for the first minutes** in case a permission question appears. `/goal` shows the state, `/goal clear` ends it.
 
 ```text
-/goal Read HANDOVER.md and CLAUDE.md, then build the film up to the first preview. The goal is met when the chat shows all of this, with the output of the commands as proof: (1) every shot in docs/story/SHOTS.md is built out in scripts/scenes/final/s01.py as in docs/story/STORYBOARD.png, without placeholders, or is listed as parked with the reason; (2) after the last change to the scene, ./film check S01 runs without an error, ./film preview S01 finished without an error and ./film stills-check S01 has no unexplained warning; (3) the contact sheet from ./film sheet S01 --frames 3 exists, the image critic has seen it once and its clear findings are fixed; (4) everything is committed, HANDOVER.md is rewritten and the report for me is in the chat. Do not change the briefing, characters, shots or storyboard, and do not run ./film final. Do not wait for answers from me: park what needs my decision and carry on with the rest. The goal also ends when a stop rule in co-director/docs/STEP_SIZES.md leaves nothing else to do and this is reported, or after 20 turns.
+/goal Read HANDOVER.md and AGENTS.md, then build the film up to the first preview. The goal is met when the chat shows all of this, with the output of the commands as proof: (1) every shot in docs/story/SHOTS.md is built out in scripts/scenes/final/s01.py as in docs/story/STORYBOARD.png, without placeholders, or is listed as parked with the reason; (2) after the last change to the scene, ./film check S01 runs without an error, ./film preview S01 finished without an error and ./film stills-check S01 has no unexplained warning; (3) the contact sheet from ./film sheet S01 --frames 3 exists, the image critic has seen it once and its clear findings are fixed; (4) everything is committed, HANDOVER.md is rewritten and the report for me is in the chat. Do not change the briefing, characters, shots or storyboard, and do not run ./film final. Do not wait for answers from me: park what needs my decision and carry on with the rest. The goal also ends when a stop rule in co-director/docs/STEP_SIZES.md leaves nothing else to do and this is reported, or after 20 turns.
 ```
 
 While the goal runs, the round limits and stop rules of `STEP_SIZES.md` apply unchanged ("When the director is away"). If it ends without a
-preview, Claude says what is missing; the director then carries on step by step or sends the command again. If `/goal` is not available
+preview, the assistant says what is missing; the director then carries on step by step or sends the command again. If `/goal` is not available
 (e.g. hooks switched off): step by step. The full process does not use it: there the director signs off in between.
 
 ## Briefing before P0
-The first step of every film, also in the short path: Claude fills `docs/BRIEFING.md` from what the director tells freely, asks only what is
+The first step of every film, also in the short path: the assistant fills `docs/BRIEFING.md` from what the director tells freely, asks only what is
 missing, marks its own assumptions "(proposal)" and writes its assessment below (short path or full process, effort, risks).
 No field stays empty. After the director's OK it gets `[fixed]` with the date. P0 reads it and asks none of it again; in the short path it
-replaces the idea questions. If the assessment recommends the other path than the one created, Claude says so before P0.
+replaces the idea questions. If the assessment recommends the other path than the one created, the assistant says so before P0.
 
 ## Storyboard before building
 Before real building starts, the director sees one picture per shot. Required in both paths: full process after P3 (shot list), before P4;
 short path after the shots, before building.
-1. Claude builds only **placeholders** in the scene files: blocks in the right size and colour per character, thing and place, the light mood
+1. The assistant builds only **placeholders** in the scene files: blocks in the right size and colour per character, thing and place, the light mood
    of the scene, no details, no movement. The cameras are already the real `SHOTS` and are reused later.
 2. `./film stills <SCENE>` per scene, one picture per shot; for large movement or camera travel (`cam_to`) `"stills": 2` in the `SHOTS` entry (start and end).
 3. `./film storyboard` puts the sheet together: ID, picture, **what happens** and **what you hear** (columns `Action` and `Sound` in `story/SHOTS.md`).
@@ -122,7 +123,7 @@ The storyboard checks framing, arrangement and mood. Movement and timing are che
   Show before asking: `styles/overview.jpg` has one demo picture per included style.
 - **References:** ask for pictures, films, games or links for style and characters; file them in `references/style/`, `references/characters/`,
   sources in `references/SOURCES.md`. If the director wants their own style, encourage them to add example pictures (not required):
-  a picture says more than a description. Without own pictures, or with only a title, Claude searches the web and offers a numbered sheet to
+  a picture says more than a description. Without own pictures, or with only a title, the assistant searches the web and offers a numbered sheet to
   choose from (`./film style fetch`, `NEW_STYLE.md` "Reference pictures").
 
 ## Phases and sign-offs
@@ -139,7 +140,7 @@ The storyboard checks framing, arrangement and mood. Movement and timing are che
 | **P7 Final render and picture lock** | all shots, assembled → **screening 3** → zero or more revision rounds (`REVISION.md`) | director: **picture lock** | as in revision |
 | **P8 Sound, edit, titles** | effects, music, mix, titles, credits; a sound review may only change sound and edit (`SOUND.md`) | director | – |
 
-"Grilling": Claude interviews the director, one question at a time, until the plan has no open ends.
+"Grilling": the assistant interviews the director, one question at a time, until the plan has no open ends.
 
 ## Checklist when writing story, scene list and shot list (P1, P3)
 Before every critique round, so that the agents do not have to find gross things.

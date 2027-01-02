@@ -31,9 +31,14 @@ Comments can carry a time span (`span`); `list` names the sound lines inside it 
 sound of the catalog (--catalog, column `file`) to listen to and comment on; those comments are in <sound-dir>/_review/<sound>.json.
 Standard library only; the server can only be reached from this computer (127.0.0.1).
 """
-import argparse, contextlib, datetime, fcntl, functools, json, mimetypes, os, re, shutil, subprocess, sys, tempfile, threading, time, webbrowser
+import argparse, contextlib, datetime, functools, json, mimetypes, os, re, shutil, subprocess, sys, tempfile, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
+try:
+    import fcntl
+    msvcrt = None
+except ImportError:      # Windows
+    import msvcrt
 
 VIDEO = (".mp4", ".mov", ".m4v", ".webm")
 IMAGE = (".jpg", ".jpeg", ".png", ".webp")
@@ -358,13 +363,24 @@ def load(root, scene):
     return data
 
 
+def lock_file(f):
+    """Waits until nobody else has the file; closing it gives it free."""
+    if not msvcrt:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        return
+    while True:
+        with contextlib.suppress(OSError):           # LK_LOCK gives up after 10 s
+            f.seek(0)
+            return msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+
+
 @contextlib.contextmanager
 def edit(root, scene):
     """Read, change, write under a lock: browser and ./film comments may work at the same time."""
     path = store_path(root, scene)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(os.path.join(root, STORE, ".lock"), "w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        lock_file(lock)
         data = load(root, scene)
         yield data
         fd, tmp = tempfile.mkstemp(prefix=".tmp_", dir=os.path.dirname(path))
@@ -586,7 +602,10 @@ def direct_runs(renders, skip):
     for pid in os.listdir(folder) if folder and os.path.isdir(folder) else []:
         parts = read_text(os.path.join(folder, pid)).split()
         try:
-            alive = pid.isdigit() and os.kill(int(pid), 0) is None
+            if msvcrt:      # on Windows os.kill(pid, 0) would send Ctrl+C; run_blender.py renews the file every 10 s
+                alive = pid.isdigit() and t - mtime(os.path.join(folder, pid)) <= 60
+            else:
+                alive = pid.isdigit() and os.kill(int(pid), 0) is None
         except PermissionError:
             alive = True
         except (OSError, ValueError):
@@ -954,7 +973,7 @@ def listen(a, what):
         print("\nReview stopped.")
 
 
-# ---------- Terminal (for Claude) ----------
+# ---------- Terminal (for the assistant) ----------
 
 def film_roots(films):
     """Every folder with comments of these films."""

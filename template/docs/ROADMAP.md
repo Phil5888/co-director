@@ -4,7 +4,7 @@ Authoritative for phases and sign-offs: `co-director/docs/NEW_PROJECT.md` (P0–
 
 Basic idea: build what a camera sees, in the order in which mistakes would be most expensive. Building places in full before cameras and
 real characters exist causes rework.
-Every step: branch `feature/<name>`, ⚙️ model/effort recommended by Claude (tables in `WORKING_RULES.md`, review: `REVIEW.md`), sign-off by
+Every step: branch `feature/<name>`, ⚙️ model/effort recommended by the assistant (tables in `WORKING_RULES.md`, review: `REVIEW.md`), sign-off by
 the director, `--no-ff` merge, tick off with date and hash.
 
 **Definition of done per step:** checks run (`./film check`), docs and `HANDOVER.md` current, lessons filed, director has signed off,

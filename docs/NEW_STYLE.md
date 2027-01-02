@@ -11,6 +11,7 @@ Both ways end in the same two things: **a fixed target in pictures** and a **com
 | Answer | Then |
 |---|---|
 | Yes, a film, a series, a game, an artist | way A |
+| Yes, drawings of my own (or by someone who agrees) | way A with these drawings, see "Own drawings" there |
 | No, I have my own idea | way B |
 | I don't know | show the included styles first (`styles/overview.jpg`, one demo picture each); if none fits, way B |
 | Like X, but … | way A for X; each "but" becomes its own line in the style sheet |
@@ -20,7 +21,7 @@ every choice comes with a recommendation; say beforehand that a new style costs 
 
 ## Way A: orient on a model
 1. **Research the technique** (lines, shadows, proportions, movement, how such pictures are made) and note the sources in
-   `references/SOURCES.md`. Claude does this alone.
+   `references/SOURCES.md`. The assistant does this alone.
 2. **Offer reference pictures to choose from** (below).
 3. **Name the gaps.** Wanted: face calm, angry, shouting and three-quarter; whole figure; clothes; a place; effects; whatever else the film
    needs. Search again for what is missing, or ask the director for screenshots. Their own screenshots are the best target.
@@ -29,6 +30,14 @@ every choice comes with a recommendation; say beforehand that a new style costs 
 5. **Choose the technique** (3D with toon shading, 2D, painted backgrounds …) with a quick test of the **hardest** part, usually the face.
    If it is open, build two tests and let the director choose.
 6. **Test figure and comparison loop** (below).
+
+**Own drawings** as the model: the characters themselves are taken over, so the aim is that the person who drew them recognises them.
+- Photograph or scan each drawing straight from above in even light, one file per character, into `references/characters/`; who drew it and
+  who agreed goes into `references/SOURCES.md`. No web search needed (step 2), except for places or movement.
+- Ask what a single drawing does not show: side and back, colours, size next to the others, what moves. Propose, do not guess silently.
+- Ask once whether the film should look **like the drawing** (paper, pen line, flat colour) or like **the character brought to life** in 3D or
+  an included style. Build the face of one character both ways if they are unsure.
+- Keep what looks "wrong" (uneven eyes, a crooked line): it is usually what makes the character. Rows of the comparison sheet: drawing beside ours.
 
 Movement cannot be read from stills. If the director has a video file, take frames from it with `ffmpeg` and read the timing; otherwise
 rely on the research.
@@ -70,7 +79,7 @@ again in stamp size.
 
 The loop:
 1. Build our picture **to match the reference**: same pose, view angle and feeling.
-2. Claude compares alone first: per row the up to three biggest differences, fix, build the sheet again. At most five rounds of stills
+2. The assistant compares alone first: per row the up to three biggest differences, fix, build the sheet again. At most five rounds of stills
    (`STEP_SIZES.md`).
 3. **Show the director** the sheet, with those differences and the next changes under it. They answer by row number ("2: brows too thick")
    in the chat or comment on the sheet in the review tool (`./film start`).
@@ -80,7 +89,7 @@ The loop:
 **Coarse before fine:** proportions and silhouette → colours and light → lines → face and expressions → clothes → place → effects →
 movement. One level is accepted before the next begins.
 
-The original figures of a model are for comparing only. What we build are **own characters**: the way of drawing is taken over, never
+The original figures of a model by others are for comparing only. What we build are **own characters**: the way of drawing is taken over, never
 characters, names, logos or music. Reference pictures never go into the film or into git.
 
 ## Done, or not reachable

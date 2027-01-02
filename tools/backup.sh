@@ -6,6 +6,10 @@ ROOT="${FILM_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 [ -f "$ROOT/film.conf" ] && . "$ROOT/film.conf"
 cd "$ROOT" || exit 1
 rc=0
+copy() {  # copy FROM/ TO/ : only what is new (Git Bash on Windows has no rsync)
+  if command -v rsync >/dev/null; then echo "+ rsync -a $1/ $2/"; rsync -a "$1/" "$2/"
+  else echo "+ cp -Ru $1/. $2/"; mkdir -p "$2" && cp -Ru "$1/." "$2/"; fi
+}
 if git remote | grep -q .; then
   echo "+ git push --all"; git push --all || rc=1
 else
@@ -15,8 +19,8 @@ if [ -n "${BACKUP_DIR:-}" ]; then
   mkdir -p "$BACKUP_DIR"
   echo "+ git bundle create $BACKUP_DIR/repo.bundle --all"; git bundle create "$BACKUP_DIR/repo.bundle" --all || rc=1
   # reference pictures are not in git
-  if [ -d references ]; then echo "+ rsync -a references/ $BACKUP_DIR/references/"; rsync -a references/ "$BACKUP_DIR/references/" || rc=1; fi
-  if [ -d renders ]; then echo "+ rsync -a renders/ $BACKUP_DIR/renders/"; rsync -a renders/ "$BACKUP_DIR/renders/" || rc=1; fi
+  if [ -d references ]; then copy references "$BACKUP_DIR/references" || rc=1; fi
+  if [ -d renders ]; then copy renders "$BACKUP_DIR/renders" || rc=1; fi
 else
   echo "WARNING: BACKUP_DIR is not set in film.conf, renders are not backed up"; rc=1
 fi

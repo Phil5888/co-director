@@ -25,11 +25,11 @@ Any number of rounds; the director sets **picture lock** explicitly. Context or 
 - **Inbox** `human_input/` (git-ignored): originals, photos, sketches, voice notes, names. Stays local.
 - **Automatically read material** (handwriting, speech, photos) counts only after the director has checked the transcript against the original.
   The automatic transcript contains **only what is in the original**: no structure, diagrams, names or interpretations added; unreadable
-  parts as `(?)`. Better than proof-reading: the director reads the original aloud with the person, Claude only structures it and compares
+  parts as `(?)`. Better than proof-reading: the director reads the original aloud with the person, the assistant only structures it and compares
   with the original afterwards.
 - **Recorded** word for word, without interpretation, in `docs/feedback/YYYY-MM-DD_<initials>.md` (initials instead of a name; the mapping
   is only in `human_input/`). Header: initials, date, what was seen (file, with/without sound, screening), kind (critique · counter-proposal · both).
-- **Unclear: ask instead of guessing.** Unclear parts stay marked `(?)`; Claude does not fill gaps from its own film.
+- **Unclear: ask instead of guessing.** Unclear parts stay marked `(?)`; the assistant does not fill gaps from its own film.
   All `(?)` are collected in a **question list** at the end of the file; the director settles them once with the person, **before** triage.
   Answers go below as a dated **addendum**, word for word; the original text stays. What stays unclear gets at most severity "low".
 
@@ -49,7 +49,7 @@ Any number of rounds; the director sets **picture lock** explicitly. Context or 
 ## Counter-proposals
 A counter-proposal is a solution, often for unspoken problems. It is never adopted as a whole but treated like this:
 1. **Record** as above, kind "counter-proposal".
-2. **Take apart** (R3): compare with the current film → deviations `DV01` … (table below). For each deviation **Claude proposes** which
+2. **Take apart** (R3): compare with the current film → deviations `DV01` … (table below). For each deviation **the assistant proposes** which
    viewer problem it solves; the proposal goes on the question list ("What bothered you that made you change X?"). Only the answer makes it a
    finding (source `Counter-proposal DVnn`). No problem recognisable → `Solves = —` (idea list, only an option in R4).
 3. **Whole-version option:** if the counter-proposal affects about **half of the shots or more**, R4 additionally offers it as a whole

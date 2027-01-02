@@ -6,7 +6,8 @@ New film: `./film new-project ~/repos/<FILM>` (template: `../template/`, tools: 
 
 | File | Content | When |
 |---|---|---|
-| `STEP_SIZES.md` | what Claude does alone, what is presented, where the director decides beforehand; stop rules | at the start of every step |
+| `ASSISTANTS.md` | Claude and ChatGPT (Codex) side by side: rules, agents, skills, models, permissions; Windows | once at the start if you are not Claude Code, and on Windows |
+| `STEP_SIZES.md` | what the assistant does alone, what is presented, where the director decides beforehand; stop rules | at the start of every step |
 | `NEW_STYLE.md` | a look of its own: reference pictures to choose from, comparison sheet, sign-off | film with `--style own`, or a new style pack |
 | `OPTIONS.md` | per step: what the director can do and choose (`./film phase`) | when entering a step |
 | `NEW_PROJECT.md` | creating a film, short path, phases P0–P8 with sign-offs | start of a film |

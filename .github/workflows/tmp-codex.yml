@@ -1,0 +1,29 @@
+name: tmp-codex-windows
+on: { push: { branches: [claude/project-thread-c9vldi] } }
+jobs:
+  sandbox:
+    runs-on: windows-latest
+    defaults: { run: { shell: powershell } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          npm i -g @openai/codex | Select-Object -Last 2
+          git config --global user.name test
+          git config --global user.email test@example.org
+          ./film new-project "$env:USERPROFILE/trial" --short --lang en | Select-Object -Last 5
+          cd "$env:USERPROFILE/trial"
+          mkdir "$env:USERPROFILE/.codex" -Force | Out-Null
+          foreach ($m in 'unelevated','elevated','mxc') {
+            Write-Host "=== $m"
+            Set-Content "$env:USERPROFILE/.codex/config.toml" "sandbox_mode = `"workspace-write`"`n[windows]`nsandbox = `"$m`""
+            codex sandbox -- cmd /c "echo plain ok"
+            codex sandbox -- cmd /c "film.cmd d"
+            Write-Host "exit $LASTEXITCODE"
+            codex sandbox -- powershell -Command "./film assistants --check; 'x' > probe.txt; Test-Path probe.txt"
+            Write-Host "exit $LASTEXITCODE"
+          }
+          winget show --id BlenderFoundation.Blender -e --accept-source-agreements | Select-Object -First 4
+          winget search BlenderFoundation --accept-source-agreements
+          winget show --id Gyan.FFmpeg -e | Select-Object -First 4
+          winget show --id Python.Python.3.13 -e | Select-Object -First 4
+        continue-on-error: true

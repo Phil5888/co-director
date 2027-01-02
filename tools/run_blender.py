@@ -9,10 +9,11 @@ Usage:  run_blender.py --name NAME --stall SECONDS -- BLENDER ARGS...     (run f
 """
 import argparse
 import os
-import select
+import queue
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 STATE_DIR = os.path.join("renders", ".running")
@@ -53,8 +54,9 @@ def main():
         stop()
         sys.exit(128 + number)
 
-    for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
-        signal.signal(s, on_signal)
+    for s in ("SIGINT", "SIGTERM", "SIGHUP"):       # Windows has no SIGHUP
+        if hasattr(signal, s):
+            signal.signal(getattr(signal, s), on_signal)
 
     start = progress = noted = time.time()
     state = os.path.join(STATE_DIR, str(os.getpid()))
@@ -70,11 +72,27 @@ def main():
     hung = False
     note()
     try:
-        out = child.stdout.fileno()
+        # a thread reads, because Windows cannot wait for a pipe with a time limit
+        chunks = queue.Queue()
+
+        def reader():
+            out = child.stdout.fileno()
+            while True:
+                data = os.read(out, 65536)
+                chunks.put(data)
+                if not data:
+                    return
+
+        threading.Thread(target=reader, daemon=True).start()
         open_pipe = True
         while open_pipe or child.poll() is None:
-            if open_pipe and select.select([out], [], [], 1.0)[0]:
-                data = os.read(out, 65536)
+            data = None
+            if open_pipe:
+                try:
+                    data = chunks.get(timeout=1.0)
+                except queue.Empty:
+                    pass
+            if data is not None:
                 if data:
                     progress = time.time()
                     try:

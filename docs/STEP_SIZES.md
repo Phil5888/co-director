@@ -1,17 +1,17 @@
-# Step sizes: when Claude works alone, when the director steps in
+# Step sizes: when the assistant works alone, when the director steps in
 
-The **director** is the person making the film. Claude is the co-director.
+The **director** is the person making the film. The assistant is the co-director.
 
 Principle: **the director decides what, and whether it is good** (story, taste, scope, sign-offs).
-**Claude takes care of how, and whether it is correct**, on its own, as long as measurable checks can carry the judgement.
+**The assistant takes care of how, and whether it is correct**, on its own, as long as measurable checks can carry the judgement.
 The render queue with `./film check`, `stills-check`, contact sheet and self-review shows that this works: fix loops run without the director,
 who only sees the bundled preview. Use this way of working wherever there is something to measure.
 
 ## Three levels of autonomy
 | Level | What | Director | Examples |
 |---|---|---|---|
-| **A Alone** | Claude loops until the checks are green; report at the end | sees only the report | code, check tools, `check` errors, feet on the ground, collisions, brightness, camera until the figure is in frame and the face visible, continuity, agent runs |
-| **B Present** | Claude finishes and presents a bundle; the director answers per ID in one go | viewing, choosing, OK | preview of a block, variant contact sheet (a/b/c), critic findings, layout animatic |
+| **A Alone** | The assistant loops until the checks are green; report at the end | sees only the report | code, check tools, `check` errors, feet on the ground, collisions, brightness, camera until the figure is in frame and the face visible, continuity, agent runs |
+| **B Present** | The assistant finishes and presents a bundle; the director answers per ID in one go | viewing, choosing, OK | preview of a block, variant contact sheet (a/b/c), critic findings, layout animatic |
 | **C Ask first** | grilling or a short question before anything is built | decides | story, world rules, motives, character design, scope, style and lighting mood, render engine, every **full** change request (`CHANGES.md`); a small change request is level B |
 
 Rule of thumb: if a number proves it "correct", it is A. If it is about "I like it" or "it tells the story", it is B. If it changes something
@@ -20,7 +20,7 @@ already decided, it is C.
 ## Step size
 - **One session = one block** (when building) or **one level** (when grilling). Smaller bites cost the director attention,
   bigger ones push mistakes downstream.
-- Inside a block Claude runs level A all the way: build → `./film check` → stills → `stills-check` → look at the contact sheet itself
+- Inside a block the assistant runs level A all the way: build → `./film check` → stills → `stills-check` → look at the contact sheet itself
   → image critic (blind) → fix → again. Only when the block is consistent does level B follow: one preview, one contact sheet,
   one list of open questions.
 - The director does not have to watch. They start `./film queue` and come back for the presentation.
@@ -35,7 +35,7 @@ already decided, it is C.
 - **No improvement = stop:** if a measured value does not move in the right direction between two rounds, park it,
   even if the round limit is not reached.
 
-## Stop rules (Claude stops, even in the middle of level A)
+## Stop rules (the assistant stops, even in the middle of level A)
 1. The same check fails **twice** for the same reason.
 2. The round limits are reached, or a round brings no improvement (above).
 3. A fix would change a `[fixed]` decision or belongs to a higher level (then: change request, level C).
@@ -45,7 +45,7 @@ already decided, it is C.
    commit what is finished, commit half-done work as a WIP commit on the feature branch (never `main`), overwrite `HANDOVER.md`
    with the state, parked items and the next step including its start command, then report.
 
-**When the director is away:** only the affected item (shot, scene) is stopped. Claude carries on with everything independent and lists
+**When the director is away:** only the affected item (shot, scene) is stopped. The assistant carries on with everything independent and lists
 the item under "Parked" in the report (stop rule number, latest state, proposal); no workaround, no further attempt.
 If everything else depends on the parked item, the session ends with report and handover.
 
@@ -65,7 +65,7 @@ Next step: what, model · effort
 ```
 
 ## Short path (one-scene film)
-Claude builds and checks alone (stills, brightness, one contact sheet, one image-critic run, one fix round) and asks the director only at
+The assistant builds and checks alone (stills, brightness, one contact sheet, one image-critic run, one fix round) and asks the director only at
 these points: briefing, characters (if there are any), storyboard, preview, final render. Flow: `NEW_PROJECT.md` "Short path". The stop rules apply unchanged,
 also when the director lets the build run with `/goal` ("Step by step or in one go" there).
 

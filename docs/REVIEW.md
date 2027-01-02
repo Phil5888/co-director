@@ -1,6 +1,6 @@
 # Reviewing with the review tool
 
-The director watches the film in the browser and puts comments straight onto the picture; Claude reads them as JSON.
+The director watches the film in the browser and puts comments straight onto the picture; the assistant reads them as JSON.
 This replaces screenshots in the chat.
 
 ## What you have to do (for the director)
@@ -37,23 +37,23 @@ several folders if you like). See "All films on one page" below.
 **If a session stops** because a comment needs a different model: it does nothing until you decide. Answer whether it should continue with
 the recommended model (switch there first) or whether the simple and the hard comments are split across two sessions.
 
-**If you go away** and Claude should work everything in alone: see "Unattended mode".
+**If you go away** and the assistant should work everything in alone: see "Unattended mode".
 
 **If something is stuck:**
 | What you see | What you do |
 |---|---|
 | "No connection" on the page | double-click "Start film.command" |
 | Comment stays on "waiting for render" | Is the queue window still open? Check: `cd ~/repos/<FILM> && ./film queue-status` |
-| Notification "Render failed" | tell Claude which scene |
+| Notification "Render failed" | tell the assistant which scene |
 | Not sure what is running or why nothing happens | tab **Jobs** |
 | Scene shows purple "✎ being fixed" | a session is working on it; what it does is shown in the message line on top and on the right. Wait |
 | Scene shows "✎ stale?" | marker not renewed for 3 h. If no session is working on it any more: "Remove marker" on the right |
 | No notifications (macOS) | System Settings → Notifications → allow "Script Editor" |
 
-Everything below describes how Claude works. The tool runs only on your own computer and needs only Python.
+Everything below describes how the assistant works. The tool runs only on your own computer and needs only Python.
 
 ## Review in short pieces
-Claude always recommends the next **short piece**, never "watch the whole film".
+The assistant always recommends the next **short piece**, never "watch the whole film".
 - **Rule: one scene per round**, usually 5–30 s.
 - **Several scenes together** only if they follow each other directly, play in the same place and take at most 45 s together.
 - **A scene over 45 s** is split at a cut and reviewed by shots ("S05-01 to S05-06 done").
@@ -62,7 +62,7 @@ Claude always recommends the next **short piece**, never "watch the whole film".
 - **One piece = one fresh session:** read comments, fix them in one go, queue the render, close. The next piece starts anew with `HANDOVER.md`.
 - **At most 3 pieces at once**, one session each. More does not help: the queue renders one after another.
 - **Open the session only after "done"**, not in advance.
-- **No pictures in the chat:** Claude names scene, shot and frame ("S03-02, frame 102, in the review tool"). Claude reads the comments first
+- **No pictures in the chat:** the assistant names scene, shot and frame ("S03-02, frame 102, in the review tool"). The assistant reads the comments first
   and opens at most the pictures a comment names, no whole sheets.
 
 **Parallel sessions on one film:** each changes only the files of its scene. If a fix needs shared files (voxel kit, places, light, shot
@@ -71,9 +71,9 @@ list), exactly one session does it; the others wait and pull first. Extend `HAND
 Why: every step reads the whole conversation so far again. Long sessions with many pictures are the largest token cost.
 
 ## One round
-Requirement: queue and tool are running ("Start film.command"). If not (`./film queue-status`), Claude asks for the double-click.
+Requirement: queue and tool are running ("Start film.command"). If not (`./film queue-status`), the assistant asks for the double-click.
 
-1. **Claude** builds the scene and queues it once: `./film check S03`, then `./film preview S03 --queue`.
+1. **The assistant** builds the scene and queues it once: `./film check S03`, then `./film preview S03 --queue`.
 2. **The director** watches it in the tool, comments, presses "Mark as reviewed" and writes "S03 done".
 3. A fresh session starts for it (standard: **Sonnet · high**).
 4. **The session** first sets the marker (`./film correction-start S03 "Reading comments"`), reads `./film comments S03` and decides whether
@@ -118,14 +118,14 @@ It continues only after the director has switched the model or confirmed splitti
 | only docs, handover, queueing a render | Sonnet | low | – |
 
 ## Unattended mode: "work everything in, I'm away"
-You review several scenes in a row, go away, and Claude works in all comments meanwhile. **It starts only when you write it.**
+You review several scenes in a row, go away, and the assistant works in all comments meanwhile. **It starts only when you write it.**
 It applies to the scenes you name (without names: all marked as reviewed with open comments) and ends when they are through or you come back.
 
 ### Before you leave (checklist for the director)
 1. **Restart the tool** if it has been open since the tool itself changed: close the window, double-click "Start film.command".
 2. **Queue is running:** `cd ~/repos/<FILM> && ./film queue-status` says "active" or "running job".
-3. **Computer stays awake:** power connected, lid open, Claude app open with "Keep computer awake while Claude works" on.
-4. **Comments finished:** "Mark as reviewed" per scene. Where the solution matters to you, write it down; otherwise Claude decides or parks it.
+3. **Computer stays awake:** power connected, lid open, the app open with the setting that keeps the computer awake on.
+4. **Comments finished:** "Mark as reviewed" per scene. Where the solution matters to you, write it down; otherwise the assistant decides or parks it.
 5. **Trial run:** give it **one** scene first and stay until its render is in the queue. If a permission prompt appears, approve it now.
    Sessions have to run in **Auto** mode.
 6. **Write the approval:** "Work everything in, I'm away. Committing and pushing to `<branch>` is fine." Without the second sentence there is
@@ -150,8 +150,8 @@ It applies to the scenes you name (without names: all marked as reviewed with op
 6. At the end report once, collected: finished scenes, comments waiting for a decision, failed renders. If two sessions fail for the same reason
    (queue stopped, Blender does not start), start no more.
 
-**When you are back:** "Reload". Blue "check" as usual. Red "?" means Claude needs you: read the question in the comment, add your answer with
-"Edit", "Reopen", then tell Claude. "Reopen" does not count as a failed attempt here.
+**When you are back:** "Reload". Blue "check" as usual. Red "?" means the assistant needs you: read the question in the comment, add your answer with
+"Edit", "Reopen", then tell the assistant. "Reopen" does not count as a failed attempt here.
 
 ### Same folder, several sessions
 If all sessions work in the same folder and branch:
