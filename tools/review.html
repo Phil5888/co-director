@@ -175,7 +175,7 @@ if (new URLSearchParams(location.search).has('start')) { localStorage.removeItem
 let root = localStorage.getItem('review.root') || '', defaultRoot = '', fps = 24, scenes = [], sheets = [], videos = [], scene = null, zoom = 1;
 let index = 0, playing = false, draft = null, loadToken = 0, imageTimer = null, corr = {};
 /* File tree: tops = folders at the top (the renders folder with the name of the film), listing = folder → entries, expanded = open folders. */
-let tops = [], listing = new Map(), expanded = new Set(), summary = {nodes:{}, dirs:{}}, treeKey = '', showAllIn = new Set(), tab = 'review';
+let tops = [], listing = new Map(), expanded = new Set(), summary = {nodes:{}, dirs:{}}, films = false, treeKey = '', showAllIn = new Set(), tab = 'review';
 const CAP = 400;   // folders with more files show the first ones and a button for the rest
 /* Sound: the sound track runs next to the muted video and is kept in step; span = start of a time span for the next comment. */
 const audio = $('audio');
@@ -212,7 +212,7 @@ async function scan(keep, want) {
     const home = localStorage.getItem('review.home');   // film the remembered folder belongs to
     localStorage.setItem('review.home', data.default);
     if (root && home && home !== data.default && data.root !== data.default) { root = ''; return scan(); }
-    root = data.root; defaultRoot = data.default; fps = data.fps; scenes = data.scenes; $('soundsLink').hidden = !data.has_sounds;
+    root = data.root; defaultRoot = data.default; fps = data.fps; films = data.films; scenes = data.scenes; $('soundsLink').hidden = !data.has_sounds;
     await setupTree(data);
     if (data.root === data.default) corr = Object.fromEntries(scenes.filter(s => s.correction).map(s => [s.name, s.correction])); sheets = data.sheets; videos = data.videos;
     localStorage.setItem('review.root', root === defaultRoot ? '' : root);
@@ -258,15 +258,17 @@ const matches = (s, t) => s.root === t.root && ((t.name && s.name === t.name) ||
 /* Tree node of a scene (same rule as node_path in review.py): its folder, or the loose file. */
 const nodeOf = s => s.root + '/' + (s.video || s.frames[0].file).split('/')[0];
 const parentOf = p => p.slice(0, p.lastIndexOf('/'));
+/* Entry at the top of the tree a path belongs to (all films: the film, also for its other folders in `more`). */
+const topOf = path => tops.find(t => [t.path, ...(t.more || [])].some(p => path === p || path.startsWith(p + '/')));
 const TOTAL = ['open', 'blocked', 'ready', 'waiting'];
 
 async function setupTree(data) {
   tops = data.tops; $('path').textContent = root;
-  const key = 'review.tree:' + (tops[0]?.path || '');
+  const key = 'review.tree:' + (films ? 'all:' + data.default : tops[0]?.path || '');
   if (key !== treeKey) {      // other film (the browser storage is shared by all films): start again
     treeKey = key; listing = new Map();
     const saved = localStorage.getItem(key);
-    expanded = new Set(saved ? JSON.parse(saved) : [...tops.map(t => t.path), data.default]);
+    expanded = new Set(saved ? JSON.parse(saved) : [...(films ? tops.slice(0, 6) : tops).map(t => t.path), data.default]);
   }
   await Promise.all([...expanded].map(p => load(p)));
   drawTree();
@@ -293,10 +295,11 @@ async function toggle(path) {
 /* Open the folders above the scene shown, so that the tree always shows where one is. */
 async function reveal() {
   if (!scene || !tops.length) return;
-  const node = nodeOf(scene), top = tops.find(t => node.startsWith(t.path + '/'));
+  const node = nodeOf(scene), owner = topOf(node), top = owner && [owner.path, ...(owner.more || [])].find(p => node.startsWith(p + '/'));
   if (!top) return;
   const missing = [];
-  for (let p = parentOf(node); p.length >= top.path.length; p = parentOf(p)) if (!expanded.has(p)) { expanded.add(p); missing.push(p); }
+  if (!expanded.has(owner.path)) { expanded.add(owner.path); missing.push(owner.path); }
+  for (let p = parentOf(node); p.length >= top.length; p = parentOf(p)) if (!expanded.has(p)) { expanded.add(p); missing.push(p); }
   if (missing.length) { await Promise.all(missing.map(p => load(p))); saveTree(); }
   if (scene) { drawTree(); document.querySelector('#scenes [aria-current=true]')?.scrollIntoView({block:'nearest'}); }
 }
@@ -305,14 +308,14 @@ async function openTarget(t) {
   if (hit) return select(hit, Math.max(0, hit.frames.findIndex(f => f.file === t.file)));
   stop(false); closeEditor(); root = t.root; await scan(false, t);
 }
-function badge(path, isDir) {
+function badge(path, isDir, more = []) {
   const out = el('span', {className:'badge'});
   const add = (cls, text, title) => out.append(el('span', {className:'count ' + cls, textContent:text, title}));
   const own = summary.nodes[path];
   let n = own;
   if (!own && isDir) {      // folder without comments of its own: sum of everything below
     n = {open:0, blocked:0, ready:0, waiting:0};
-    for (const [k, v] of Object.entries(summary.nodes)) if (k.startsWith(path + '/')) for (const t of TOTAL) n[t] += v[t];
+    for (const [k, v] of Object.entries(summary.nodes)) if ([path, ...more].some(p => k.startsWith(p + '/'))) for (const t of TOTAL) n[t] += v[t];
   }
   if (n) {
     if (n.open) add('', ' ' + n.open, n.open + ' open comments');
@@ -365,7 +368,7 @@ function drawTree() {
   };
   for (const t of tops) {
     const open = expanded.has(t.path), row = el('div', {className:'row top'}, el('button', {className:'arrow', textContent:open ? '▾' : '▸', onclick:() => toggle(t.path)}),
-      el('button', {className:'label', textContent:t.label, title:t.path, onclick:() => toggle(t.path)}), badge(t.path, true));
+      el('button', {className:'label', textContent:t.label, title:t.path, onclick:() => toggle(t.path)}), badge(t.path, true, t.more));
     rows.push(row);
     if (open && listing.has(t.path)) walk(listing.get(t.path), 1, t.path);
   }
@@ -504,7 +507,8 @@ function syncSound(t) {   /* follow up when the sound track is more than 2 frame
   if (Math.abs(audio.currentTime - t) > 2 / fps) audio.currentTime = t;
 }
 function drawSound() {
-  const has = !!scene?.audio;
+  const has = !!(scene?.audio || scene?.sound);
+  video.muted = !soundOn || !!scene?.audio;      // a separate sound track replaces the sound of the video file
   $('sound').hidden = !has;
   $('sound').setAttribute('aria-pressed', has && soundOn);
   $('sound').textContent = soundOn ? '♪ Sound on' : '♪ Sound off';
@@ -536,7 +540,14 @@ function stepShot(dir) {
   const to = dir > 0 ? starts.find(i => i > index) : starts.filter(i => i < index).pop();
   show(to ?? index);
 }
-function stepScene(dir) { const s = all()[all().indexOf(scene) + dir]; if (s) select(s); }
+async function stepScene(dir) {
+  const s = all()[all().indexOf(scene) + dir];
+  if (s) return select(s);
+  const next = films && tops[tops.indexOf(topOf(root)) + dir];      // all films: on to the next film
+  if (!next) return;
+  stop(false); closeEditor(); root = next.path; await scan();
+  if (dir < 0 && scenes.length) select(scenes[scenes.length - 1]);
+}
 
 /* Comments */
 const visible = () => scene.comments.filter(c => $('showDone').checked || c.status !== 'done');
@@ -576,7 +587,7 @@ function drawMarks() {
   $('marks').replaceChildren(...out);
 }
 function drawComments() {
-  $('title').textContent = scene.name;
+  $('title').textContent = (films ? (topOf(scene.root)?.label || '') + ' · ' : '') + scene.name;
   const m = corrOf(scene);
   $('corr').hidden = !m; $('corr').classList.toggle('stale', !!m?.stale);
   if (m) $('corrText').textContent = (m.stale ? `Stale? Not renewed for ${dur(m.idle_s)}.\n` : `Being fixed since ${clock(m.since_ts)} (${dur(m.age_s)}).\n`) + m.text;
@@ -636,7 +647,7 @@ async function save() {
   if (!text) return closeEditor();
   saving = true;
   const ok = draft.id ? await change('/api/update', {id:draft.id, text})
-    : await change('/api/add', {text, x:draft.x, y:draft.y, frame:frameNo(index), time_s:index / fps, image:scene.frames[index]?.file || null, version:scene.version,
+    : await change('/api/add', {text, x:draft.x, y:draft.y, frame:frameNo(index), time_s:index / fps, image:scene.frames[index]?.file || null, video:scene.frames.length ? null : scene.video, version:scene.version,
       span:(sp => sp && {from_frame:frameNo(sp[0]), to_frame:frameNo(sp[1]), from_s:sp[0] / fps, to_s:sp[1] / fps})(spanOf())});
   saving = false;
   if (ok) { if (!draft.id) { spanFrom = null; drawSound(); drawMarks(); } closeEditor(); }
@@ -701,7 +712,7 @@ $('reviewed').onclick = async () => {
   try {
     await api('/api/reviewed', {root:s.root, scene:s.name, version:on ? s.version : null});
     s.reviewed = on; refreshSummary(); if (scene === s) drawComments();
-    say(on ? `Now write "${s.name} done" in the chat.` : '');
+    say(on ? `Now write "${films ? topOf(s.root)?.label + ': ' : ''}${s.name} done" in the chat.` : '');
   } catch (e) { say(e.message); }
 };
 $('corrEnd').onclick = async () => {
@@ -763,12 +774,13 @@ async function queueTick(force) {
       if ($('message').textContent === note) say('');
     }
     if (q.disabled) { qbox.hidden = true; return; }
-    qbox.classList.toggle('alive', q.alive);
+    qbox.classList.toggle('alive', q.alive || !!(q.films && !q.pending.length));
     const r = q.running, busy = (r ? 1 : 0) + q.direct.length, sessions = Object.values(corr).filter(m => !m.stale).length;
     let html;
     if (r) html = `<b>${esc(r.name)}</b> ${barHtml(r, 'inline')} <b>${r.percent == null ? '' : Math.round(r.percent) + ' %'}</b> <span class="dim">${progressNote(r)}</span>`;
     else if (q.direct.length) html = `<b>${esc(q.direct[0].name)}</b> <span class="dim">Blender is running (not through the queue), ${dur(q.direct[0].elapsed_s)}</span>`;
     else if (q.alive) html = '<span class="dim">Queue running, no job active</span>';
+    else if (q.films && !q.pending.length) html = '<span class="dim">Nothing is rendering in any film</span>';
     else html = '<span class="bad">Queue not active</span> <span class="dim">(double-click "Start film.command" in the film folder)</span>';
     if (busy > 1) html += ` <span class="dim">· ${busy} running</span>`;
     if (q.pending.length) html += ` <span class="dim">· ${q.pending.length} waiting</span>`;
@@ -804,7 +816,7 @@ function drawJobs() {
   if (!q || q.disabled) return $('jobs').replaceChildren(el('p', {className:'dim', textContent:'No render queue in this film.'}));
   const sec = (title, kids, empty) => page.push(el('h2', {textContent:title}), ...(kids.length ? kids : [el('p', {className:'dim', textContent:empty, style:'margin:0 0 6px'})]));
   const head = (...kids) => el('div', {className:'head'}, ...kids);
-  const state = el('p', {className:q.alive ? 'dim' : 'bad', textContent:q.alive ? 'The render queue is running.' : 'The render queue is not active. Double-click "Start film.command" in the film folder, or run ./film queue.'});
+  const state = q.films ? el('p', {className:'dim', textContent:'Jobs of all films. Every film has its own render queue.'}) : el('p', {className:q.alive ? 'dim' : 'bad', textContent:q.alive ? 'The render queue is running.' : 'The render queue is not active. Double-click "Start film.command" in the film folder, or run ./film queue.'});
   page.push(state);
   const running = [];
   if (q.running) {

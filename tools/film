@@ -84,7 +84,7 @@ need() { [ -n "${1:-}" ] || { echo "Scene missing, e.g. ./film $CMD S01" >&2; ex
 need_film() { [ "$IN_PKG" = 0 ] || { echo "./film $CMD works inside a film folder. Create one with: ./film new-project ~/repos/my_first_film --short" >&2; exit 2; }; }
 export_shots() { [ -z "${SHOTS_EXPORT:-}" ] || run python3 -I "$SHOTS_EXPORT" "$SHOTS_CSV"; }
 
-case "$CMD" in help|-h|--help|doctor|new-project) ;; *) need_film ;; esac
+case "$CMD" in help|-h|--help|doctor|new-project|review-all|comments-all) ;; *) need_film ;; esac
 
 case "$CMD" in
   help|-h|--help)
@@ -113,6 +113,8 @@ case "$CMD" in
 ./film compare OLD NEW                Before/after for the image critic: two sheets (A/B swapped) and a key → renders/sheets/compare_*
 ./film color-script                   Color script: key shot per scene with color strip, brightness, warmth → renders/sheets/color_script.png
 ./film review [FOLDER] [--port N]     Watch the film in the browser: tree of all files in renders/, comments on the picture, tab Jobs (what is running)
+./film review-all FOLDER…              Watch and comment all films below the folders on one page (finished videos and renders), no switching of folders
+./film comments-all FOLDER… [--film NAME]  Open comments of all these films; also --all, --json and --implemented|--waiting|--done|--open ID [--answer TEXT]
 ./film comments [SCENE…] [--all]      Read open review comments; --json for all fields
 ./film comments --implemented ID [--answer TEXT]    Fix built, waiting for the render (e.g. S03-K01); --done ID
 ./film comments --waiting ID --answer QUESTION      Needs the director's decision; --open ID [--answer STATE] reopens or notes the state
@@ -263,6 +265,10 @@ EOF_H
     mkdir -p "$SCENE_FRAMES_DIR" "$SHEET_DIR"   # otherwise an error page as long as no preview has been rendered
     D="$SCENE_FRAMES_DIR"; case "${1:-}" in ""|--*) ;; *) D="$1"; shift ;; esac
     run python3 -I "$MT/review.py" serve "$D" --sheets "$SHEET_DIR" --renders "$RENDERS_DIR" "${SOUNDARGS[@]}" --fps "$FPS" --jobs jobs --shots "$SHOTS_CSV" "$@" ;;
+  review-all|comments-all)   # relative folders count from where the command was called; works in the package folder too
+    [ -n "${1:-}" ] || { echo "Folder missing, e.g. ./film $CMD ~/repos/my_films" >&2; exit 2; }
+    cd "$CALLER" || exit 1
+    case "$CMD" in review-all) python3 -I "$PKG/tools/review.py" serve-all "$@" ;; *) python3 -I "$PKG/tools/review.py" list-all "$@" ;; esac ;;
   comments)
     SUB=list
     case "${1:-}" in

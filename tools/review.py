@@ -13,6 +13,11 @@ The tab "Jobs" shows everything that is running, waiting or just finished (rende
   python3 -I review.py correction-start FOLDER S03 "what is happening"        (./film correction-start …, again = renew the message)
   python3 -I review.py correction-end FOLDER S03                              (./film correction-end …)
   python3 -I review.py corrections FOLDER                                     (./film corrections: all markers with their age)
+  python3 -I review.py serve-all FOLDER…                                      (./film review-all: every film below the folders on one page)
+  python3 -I review.py list-all FOLDER… [--film NAME] [--implemented ID …]    (./film comments-all: comments of all these films)
+
+All films: a film is a folder with final/ (finished videos) and/or renders/, also one level lower in project/ or project-<variant>/. The same film
+in several folders (git worktrees) is one entry. Comments stay beside the video they belong to: <final or renders/…>/_review/<video>.json.
 
 Recognised are every subfolder with a video and/or an image sequence (images directly in it or in frames/), every video directly in the
 folder and every single image directly in the folder (a numbered sequence counts as one scene). --sheets names the folder of the contact
@@ -26,7 +31,7 @@ Comments can carry a time span (`span`); `list` names the sound lines inside it 
 sound of the catalog (--catalog, column `file`) to listen to and comment on; those comments are in <sound-dir>/_review/<sound>.json.
 Standard library only; the server can only be reached from this computer (127.0.0.1).
 """
-import argparse, contextlib, datetime, fcntl, json, mimetypes, os, re, shutil, sys, tempfile, threading, time, webbrowser
+import argparse, contextlib, datetime, fcntl, functools, json, mimetypes, os, re, shutil, subprocess, sys, tempfile, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -254,6 +259,85 @@ def scan(root):
     return result
 
 
+# ---------- All films ----------
+
+PROJECT_RE = re.compile(r"^project([-_].+)?$")      # <film>/project/, <film>/project-portrait/
+FILM_SKIP = {"final", "renders", "frames", "co-director", "node_modules", "__pycache__", STORE}
+FILM_DEPTH = 4                                     # so many folders below the given one may lie above final/ or renders/
+
+
+def find_films(folders):
+    """All films below the folders, newest video first: [{name, parts: [{path, label}]}], plus every renders folder as (film name, path)."""
+    found, renders = {}, []
+    for base in folders:
+        if not os.path.isdir(base):
+            raise Problem(f"Folder not found: {base}")
+        for path, dirs, _ in os.walk(base):
+            film = os.path.dirname(path) if PROJECT_RE.match(os.path.basename(path)) else path
+            for d in ("final", "renders"):
+                if d not in dirs:
+                    continue
+                part = os.path.join(path, d)
+                if any(part == r for _, r in renders) or any(part == p["path"] for p in found.get(os.path.basename(film), [])):
+                    continue                       # the same folder given twice
+                if d == "renders":
+                    renders.append((os.path.basename(film), part))
+                videos, newest, reviewed = set(), 0.0, False
+                for sub, subs, files in os.walk(part):
+                    reviewed = reviewed or STORE in subs
+                    subs[:] = [x for x in subs if not x.startswith(".") and x not in ("frames", STORE)]
+                    for f in files:
+                        if f.lower().endswith(VIDEO) and not f.startswith("."):
+                            with contextlib.suppress(OSError):
+                                st = os.stat(os.path.join(sub, f))
+                                videos.add((os.path.relpath(os.path.join(sub, f), part), st.st_size))
+                                newest = max(newest, st.st_mtime)
+                if videos:
+                    found.setdefault(os.path.basename(film), []).append({"path": part, "final": d == "final", "videos": videos, "newest": newest,
+                        "reviewed": reviewed, "label": os.path.relpath(part, film), "base": os.path.basename(base)})
+            depth = 0 if path == base else os.path.relpath(path, base).count(os.sep) + 1
+            dirs[:] = [] if depth >= FILM_DEPTH else sorted((d for d in dirs if not d.startswith(".") and d not in FILM_SKIP), key=natural)
+    films = []
+    for name, parts in found.items():
+        parts.sort(key=lambda p: (not p["final"], -p["newest"]))      # the newest finished version is what the entry of the film shows
+        keep, seen = [], set()
+        for p in parts:
+            if p["final"] and p["videos"] <= seen and not p["reviewed"]:       # copy of the same videos in another worktree
+                continue
+            if p["final"]:
+                seen |= p["videos"]
+            keep.append({"path": p["path"], "label": f"{p['label']} ({p['base']})"})
+        films.append({"name": name, "parts": keep, "newest": max(p["newest"] for p in parts)})
+    films.sort(key=lambda f: (-f["newest"], f["name"]))
+    return films, renders
+
+
+@functools.lru_cache(maxsize=512)
+def sound_track(path, version):
+    """Does the video file itself carry sound? Looks for a sound handler in the moov box (mp4, mov); other formats: assumed."""
+    if not path.lower().endswith((".mp4", ".mov", ".m4v")):
+        return True
+    try:
+        with open(path, "rb") as f:
+            size, pos = os.fstat(f.fileno()).st_size, 0
+            while pos + 8 <= size:
+                f.seek(pos)
+                head = f.read(16)
+                n, skip = int.from_bytes(head[:4], "big"), 8
+                if n == 1:
+                    n, skip = int.from_bytes(head[8:16], "big"), 16
+                n = n or size - pos
+                if n < skip:
+                    return False
+                if head[4:8] == b"moov":
+                    f.seek(pos + skip)
+                    return bool(re.search(rb"hdlr.{8}soun", f.read(min(n - skip, 1 << 26)), re.S))
+                pos += n
+    except OSError:
+        pass
+    return False
+
+
 # ---------- Comments ----------
 
 def store_path(root, scene):
@@ -313,6 +397,17 @@ def find(data, cid):
     raise Problem(f"Comment not found: {cid}")
 
 
+def grab(video, sec, target):
+    """Save the commented frame of a video without single frames (needs ffmpeg; without it the comment just has no picture)."""
+    tool = shutil.which("ffmpeg")
+    if not tool:
+        return False
+    with contextlib.suppress(OSError, subprocess.SubprocessError):
+        subprocess.run([tool, "-v", "error", "-y", "-ss", f"{max(0.0, sec - 0.02):.3f}", "-i", video, "-frames:v", "1", "-q:v", "3", target],
+                       timeout=20, check=True, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return os.path.isfile(target)
+
+
 def add(root, scene, body, others=()):
     text = str(body.get("text", "")).strip()
     if not text:
@@ -329,6 +424,7 @@ def add(root, scene, body, others=()):
         m = FRAME_RE.match(os.path.splitext(os.path.basename(src))[0])
         if m:
             shot, shot_sec = m["shot"], float(m["sec"])
+    clip = inside(root, body["video"], VIDEO) if body.get("video") and not image else None
     version = body.get("version")
     span = None
     if body.get("span"):                       # time span (sound): from/to as frame and second within the scene
@@ -353,6 +449,11 @@ def add(root, scene, body, others=()):
             os.makedirs(os.path.join(root, STORE, "frames"), exist_ok=True)
             shutil.copyfile(src, os.path.join(root, STORE, rel))
             c["snapshot"] = f"{STORE}/{rel}"
+        elif clip:
+            rel = f"frames/{cid}.jpg"
+            os.makedirs(os.path.join(root, STORE, "frames"), exist_ok=True)
+            if grab(clip, sec, os.path.join(root, STORE, rel)):
+                c["snapshot"] = f"{STORE}/{rel}"
         data["comments"].append(c)
     return c
 
@@ -565,6 +666,24 @@ def queue_status(jobs, shots, fps, renders="", detail=False):
     return out
 
 
+def all_queues(renders, fps, detail=False):
+    """Jobs of all films in one list, each named after its film; `renders` as from find_films."""
+    out = {"alive": False, "idle_s": None, "running": None, "pending": [], "done": [], "direct": [], "films": True}
+    for film, folder in renders:
+        project = os.path.dirname(folder)
+        q = queue_status(os.path.join(project, "jobs"), os.path.join(project, "docs", "story", "shots.csv"), fps, folder, detail)
+        for row in [q["running"]] * bool(q["running"]) + q["pending"] + q["done"] + q["direct"]:
+            row["name"] = f"{film}: {row['name']}"
+        out["alive"] = out["alive"] or q["alive"]
+        if q["running"] and out["running"]:
+            out["direct"].append({"name": q["running"]["name"], "elapsed_s": q["running"]["elapsed_s"], "quiet_s": 0})
+        out["running"] = out["running"] or q["running"]
+        for k in ("pending", "done", "direct"):
+            out[k] += q[k]
+    out["done"] = sorted(out["done"], key=lambda d: d["ago_s"])[:15 if detail else 6]
+    return out
+
+
 # ---------- Sound ----------
 
 def sound_for(sound_dir, video):
@@ -622,6 +741,7 @@ class Handler(BaseHTTPRequestHandler):
     default_root, sheet_root, renders, fps = "", "", "", 24.0
     jobs, shots = "", ""
     sound_dir, catalog, sound_list, project = "", "", "", ""
+    film_folders, found = (), (0.0, None)         # ./film review-all: the given folders; last result of find_films with its time
 
     def log_message(self, *args):
         pass
@@ -665,11 +785,21 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         self.guarded(self.post)
 
+    def films(self):
+        """(films, renders folders) in the mode for all films; looked up again at most every 10 s."""
+        if time.time() - Handler.found[0] > 10:
+            Handler.found = (time.time(), find_films(self.film_folders))
+        return Handler.found[1]
+
     def tree_dirs(self):
+        if self.film_folders:
+            return [p["path"] for f in self.films()[0] for p in f["parts"]]
         return tree_tops(self.renders, self.default_root, self.sheet_root)
 
     def tops(self):
         """Tops of the tree for the page; the renders folder carries the name of the film."""
+        if self.film_folders:
+            return [{"path": f["parts"][0]["path"], "label": f["name"], "more": [p["path"] for p in f["parts"][1:]]} for f in self.films()[0]]
         film = os.path.basename(self.project).replace("_", " ").replace("-", " ")
         return [{"path": t, "label": film if t == self.renders else os.path.basename(t)} for t in self.tree_dirs()]
 
@@ -696,16 +826,27 @@ class Handler(BaseHTTPRequestHandler):
             scenes = scan(root)
             for s in scenes:
                 s["audio"] = sound_for(self.sound_dir, s["video"])
+                s["sound"] = bool(s["video"]) and sound_track(os.path.join(root, s["video"]), s["version"])
             return self.send({"root": root, "default": self.default_root, "fps": self.fps, "scenes": scenes, "sheets": sheets,
                               "has_sounds": bool(self.catalog), "film": os.path.basename(self.project), "tops": self.tops(),
-                              "videos": all_videos(self.renders) if self.renders else []})
+                              "films": bool(self.film_folders),
+                              "videos": all_videos(root) if self.film_folders else all_videos(self.renders) if self.renders else []})
+        if url.path == "/api/queue" and self.film_folders:
+            return self.send({**all_queues(self.films()[1], self.fps, bool(q.get("detail"))), "corrections": {}})
+        if url.path == "/api/joblog" and self.film_folders:
+            logs = (job_log(os.path.join(os.path.dirname(r), "jobs"), q.get("name", "")) for _, r in self.films()[1])
+            return self.send({"log": next((text for text in logs if text), "")})
         if url.path == "/api/queue":
             q = queue_status(self.jobs, self.shots, self.fps, self.renders, bool(q.get("detail"))) if self.jobs else {"alive": False, "disabled": True}
             return self.send({**q, "corrections": corrections(self.default_root)})   # markers live, without "Reload"
         if url.path == "/api/joblog":
             return self.send({"log": job_log(self.jobs, q.get("name", "")) if self.jobs else ""})
         if url.path == "/api/ls":
-            return self.send(list_dir(self.tree_dirs(), os.path.abspath(os.path.expanduser(q.get("path", "")))))
+            out = list_dir(self.tree_dirs(), os.path.abspath(os.path.expanduser(q.get("path", ""))))
+            for f in self.films()[0] if self.film_folders else []:       # the other folders of the film hang below its entry
+                if f["parts"][0]["path"] == out["path"]:
+                    out["entries"] += [{"name": p["label"], "path": p["path"], "kind": "dir", "mtime": mtime(p["path"]), "open": None} for p in f["parts"][1:]]
+            return self.send(out)
         if url.path == "/api/summary":
             return self.send(review_summary(self.tree_dirs()))
         if url.path == "/media":
@@ -756,7 +897,8 @@ class Handler(BaseHTTPRequestHandler):
             raise Problem(f"Folder not found: {root}")
         path = urlsplit(self.path).path
         if path == "/api/add":
-            return self.send(add(root, scene, body, review_roots(self.renders, [self.default_root, self.sheet_root])))
+            others = film_roots(self.films()[0]) if self.film_folders else review_roots(self.renders, [self.default_root, self.sheet_root])
+            return self.send(add(root, scene, body, others))
         if path == "/api/update":
             return self.send(update(root, scene, body.get("id"), **{k: body[k] for k in ("text", "status") if k in body}))
         if path == "/api/reviewed":
@@ -770,6 +912,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(a):
+    if a.cmd == "serve-all":
+        Handler.film_folders = tuple(dict.fromkeys(os.path.abspath(os.path.expanduser(f)) for f in a.folders))
+        films = find_films(Handler.film_folders)[0]
+        if not films:
+            raise Problem("No film with a video found below: " + ", ".join(Handler.film_folders))
+        Handler.default_root, Handler.fps = films[0]["parts"][0]["path"], a.fps
+        return listen(a, f"Films: {len(films)}")
     Handler.default_root, Handler.fps = os.path.abspath(os.path.expanduser(a.folder)), a.fps
     Handler.sheet_root = os.path.abspath(os.path.expanduser(a.sheets)) if a.sheets else ""
     Handler.renders = os.path.abspath(os.path.expanduser(a.renders)) if a.renders else ""
@@ -781,6 +930,10 @@ def serve(a):
     Handler.project = os.getcwd()            # files in the catalog are relative to the film folder
     if Handler.sound_dir:
         os.makedirs(Handler.sound_dir, exist_ok=True)
+    listen(a, f"Folder: {Handler.default_root}")
+
+
+def listen(a, what):
     server = None
     for port in range(a.port, a.port + 20):
         try:
@@ -792,7 +945,7 @@ def serve(a):
         sys.exit(f"No free port from {a.port}")
     server.daemon_threads = True
     url = f"http://127.0.0.1:{server.server_address[1]}/"
-    print(f"Review: {url}\nFolder: {Handler.default_root}\nStop with Ctrl+C", flush=True)
+    print(f"Review: {url}\n{what}\nStop with Ctrl+C", flush=True)
     if not a.no_open:
         threading.Timer(0.3, webbrowser.open, [url + "?start"]).start()
     try:
@@ -803,7 +956,17 @@ def serve(a):
 
 # ---------- Terminal (for Claude) ----------
 
+def film_roots(films):
+    """Every folder with comments of these films."""
+    return [r for f in films for p in f["parts"] for r in review_roots(p["path"], [])]
+
+
 def folders(a):
+    if a.cmd == "list-all":
+        films = find_films([os.path.abspath(os.path.expanduser(f)) for f in a.folders])[0]
+        if a.film and a.film not in [f["name"] for f in films]:
+            raise Problem(f"Film not found: {a.film} (there are: {', '.join(f['name'] for f in films)})")
+        return film_roots([f for f in films if a.film in ("", f["name"])])
     full = [os.path.abspath(os.path.expanduser(f)) if f else "" for f in (a.renders, a.folder, a.sheets, a.sound_dir)]
     return review_roots(full[0], full[1:])
 
@@ -824,7 +987,7 @@ def show(a):
                 if not match:
                     elsewhere += is_open
                 elif is_open or c["status"] == "blocked" or a.all:
-                    out.append({**c, "snapshot": c.get("snapshot") and os.path.relpath(os.path.join(root, c["snapshot"])),
+                    out.append({**c, "root": root, "snapshot": c.get("snapshot") and os.path.relpath(os.path.join(root, c["snapshot"])),
                                 "is_sound": bool(sound_dir) and root == sound_dir})
                 elif c["status"] == "implemented":
                     waiting += 1
@@ -832,11 +995,15 @@ def show(a):
                     hidden += 1
     if a.json:
         return print(json.dumps(out, ensure_ascii=False, indent=2))
-    for name, m in corrections(os.path.abspath(os.path.expanduser(a.folder))).items():   # is a session already working on it?
+    for name, m in ({} if a.cmd == "list-all" else corrections(os.path.abspath(os.path.expanduser(a.folder)))).items():   # is a session already working on it?
         if not wanted or any(w.search(name) for w in wanted):
             state = f"STALE? not renewed for {ago(m['idle_s'])}" if m["stale"] else f"for {ago(m['age_s'])}"
             print(f"{name} is being fixed ({state}): {m['text']}")
-    for c in sorted(out, key=lambda c: (natural(c["id"].rsplit("-K", 1)[0]), c["frame"])):
+    last = None
+    for c in sorted(out, key=lambda c: (c["root"] if a.cmd == "list-all" else "", natural(c["id"].rsplit("-K", 1)[0]), c["frame"])):
+        if a.cmd == "list-all" and c["root"] != last:
+            last = c["root"]
+            print(f"\n== {last}")
         where = f"{c['shot']} +{c['shot_time_s']:.2f}s" if c["shot"] else f"{c['time_s']:.2f}s"
         scene = c["id"].rsplit("-K", 1)[0]
         if c.get("is_sound"):
@@ -862,14 +1029,23 @@ def show(a):
 
 def mark(a):
     scene = a.id.rsplit("-K", 1)[0]
-    root = next((r for r in folders(a) if any(c["id"] == a.id for c in load(r, scene)["comments"])), None)
-    if not root:
+    roots = [r for r in folders(a) if any(c["id"] == a.id for c in load(r, scene)["comments"])]
+    if not roots:
         raise Problem(f"Comment not found: {a.id}")
-    status = "open" if a.cmd == "reopen" else a.cmd
+    if a.cmd == "list-all" and len(roots) > 1:
+        raise Problem(f"{a.id} exists in several folders, name the film with --film:\n  " + "\n  ".join(roots))
+    root, cmd = roots[0], a.mark if a.cmd == "list-all" else a.cmd
+    status = "open" if cmd == "reopen" else cmd
     if status == "blocked" and not a.answer.strip():
         raise Problem("--waiting needs --answer with the question and a recommendation.")
     update(root, scene, a.id, status=status, **({"answer": a.answer} if getattr(a, "answer", "") else {}))
     print(f"{a.id}: {LABEL[status]}")
+
+
+def list_all(a):
+    a.scenes, a.sound_dir = [], ""
+    a.mark, a.id = next(((k, getattr(a, k)) for k in ("implemented", "blocked", "done", "reopen") if getattr(a, k)), ("", ""))
+    (mark if a.id else show)(a)
 
 
 def correction_cmd(a):
@@ -926,6 +1102,19 @@ def main():
         p.add_argument("--sheets", default="", help="folder of the contact sheets")
         p.add_argument("--renders", default="", help="parent folder of all renders")
         p.add_argument("--sound-dir", default="", help="folder of the sound tracks (sound_mix.py); comments on sounds live there")
+    p = sub.add_parser("serve-all")
+    p.add_argument("folders", nargs="+")
+    p.add_argument("--fps", type=float, default=24.0)
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--no-open", action="store_true")
+    p = sub.add_parser("list-all")
+    p.add_argument("folders", nargs="+")
+    p.add_argument("--film", default="", help="only this film (name of its folder)")
+    p.add_argument("--all", action="store_true")
+    p.add_argument("--json", action="store_true")
+    for name, option in (("implemented", "--implemented"), ("blocked", "--waiting"), ("done", "--done"), ("reopen", "--open")):
+        p.add_argument(option, dest=name, default="", metavar="ID")
+    p.add_argument("--answer", default="")
     a, rest = ap.parse_known_args()
     if a.cmd == "list":                          # scenes may also come after the options
         a.scenes += [r for r in rest if not r.startswith("-")]
@@ -933,7 +1122,7 @@ def main():
     if rest:
         ap.error("unknown: " + " ".join(rest))
     try:
-        {"serve": serve, "list": show, "implemented": mark, "blocked": mark, "done": mark, "reopen": mark,
+        {"serve": serve, "serve-all": serve, "list-all": list_all, "list": show, "implemented": mark, "blocked": mark, "done": mark, "reopen": mark,
          "correction-start": correction_cmd, "correction-end": correction_cmd, "corrections": correction_cmd}[a.cmd](a)
     except Problem as e:
         sys.exit(str(e))
