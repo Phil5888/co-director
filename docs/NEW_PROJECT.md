@@ -51,7 +51,7 @@ For **one scene, at most 30 seconds, without world rules** (advert, greeting, te
 | 6 Final render | `./film final S01`, `./film assemble S01` | director |
 | 7 Tidy up | `./film clean-up` shows what can go; deleted only after a yes of its own (`RENDERS.md` "Tidying up") | director |
 
-Chats change at fixed points only (storyboard OK, first preview, every second correction round at any step, the director stops): rule in the film's
+Chats change at fixed points only (own style: briefing OK and style sign-off; storyboard OK, first preview, every second correction round at any step, after the chat was compacted, the director stops): rule in the film's
 `AGENTS.md`.
 
 Dropped: story with W/M, screenings, change log, roadmap, blocks, branches (commits on `main`).

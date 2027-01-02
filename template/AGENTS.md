@@ -37,7 +37,9 @@ film are not improvements. When a step or chat ends and there are new entries, m
    stopping), close the session. **Stop and report before changing anything** if a comment needs a different model than Sonnet · high
    (`co-director/docs/REVIEW.md`; exception: "Unattended mode" there, only when the director announces it).
 7. Bundle fixes; commit fine-tuning (camera, light, pose) only after the director's OK. One commit per intention.
-8. When the director wants to stop (e.g. "We stop here, I need to sleep"), start nothing new, commit what is finished,
+8. **Short chats:** one step or one review piece per session, then a new one; also when the chat was compacted (shortened automatically): finish the
+   current item, hand over, change. Who starts the next chat: `co-director/docs/ASSISTANTS.md` "Short chats".
+   When the director wants to stop (e.g. "We stop here, I need to sleep"), start nothing new, commit what is finished,
    overwrite `HANDOVER.md` and tell them how to carry on: new session, "Read HANDOVER.md and carry on."
    At the end of a step **overwrite** `HANDOVER.md` (do not append, about 6 KB), lessons into `docs/LESSONS.md`, tick the roadmap. Document
    nothing twice: commands in `film`/`docs/tech/SCENE_BUILDING.md`, history in git, decisions in the log.
